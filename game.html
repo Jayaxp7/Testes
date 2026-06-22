@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>FarmMon - Cultive & Capture!</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a2e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Courier New', monospace;
+    color: #fff;
+    overflow: hidden;
+  }
+  #game-title {
+    font-size: 28px;
+    color: #ffd700;
+    text-shadow: 2px 2px #8B4513, 0 0 10px #ff6;
+    margin-bottom: 8px;
+    letter-spacing: 3px;
+  }
+  #screens {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .screen-label {
+    font-size: 10px;
+    color: #888;
+    letter-spacing: 2px;
+    margin-bottom: 2px;
+  }
+  canvas {
+    image-rendering: pixelated;
+    display: block;
+    border: 3px solid #555;
+  }
+  #top-screen {
+    border-color: #888;
+    border-radius: 8px 8px 0 0;
+    background: #000;
+  }
+  #bottom-screen {
+    border-color: #888;
+    border-radius: 0 0 8px 8px;
+    background: #111;
+  }
+  #hinge {
+    width: 520px;
+    height: 10px;
+    background: linear-gradient(to right, #333, #555, #333);
+    border-left: 3px solid #888;
+    border-right: 3px solid #888;
+  }
+  #controls {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #aaa;
+    text-align: center;
+    line-height: 1.8;
+  }
+  #controls span { color: #ffd700; }
+</style>
+</head>
+<body>
+
+<div id="game-title">🌾 FARMMON DS 🐉</div>
+
+<div id="screens">
+  <canvas id="top-screen" width="512" height="280"></canvas>
+  <div id="hinge"></div>
+  <canvas id="bottom-screen" width="512" height="200"></canvas>
+</div>
+
+<div id="controls">
+  <span>WASD / Setas</span> Mover &nbsp;|&nbsp;
+  <span>E / Z</span> Interagir &nbsp;|&nbsp;
+  <span>1</span> Enxada &nbsp;|&nbsp;
+  <span>2</span> Sementes &nbsp;|&nbsp;
+  <span>3</span> Regador &nbsp;|&nbsp;
+  <span>4</span> Foice &nbsp;|&nbsp;
+  <span>Space</span> Avançar Dia
+</div>
+
+<script>
+const TOP = document.getElementById('top-screen');
+const BOT = document.getElementById('bottom-screen');
+const tCtx = TOP.getContext('2d');
+const bCtx = BOT.getContext('2d');
+
+// ======================== CONSTANTS ========================
+const TILE = 32;
+const MAP_W = 24;
+const MAP_H = 20;
+const VIEW_W = 16;
+const VIEW_H = 8;
+
+// Tile types
+const T = {
+  GRASS: 0,
+  DIRT: 1,
+  TILLED: 2,
+  WATER: 3,
+  TREE: 4,
+  ROCK: 5,
+  TALL_GRASS: 6,
+  PATH: 7,
+  FENCE: 8,
+  HOUSE: 9,
+  CROP_SPROUT: 10,
+  CROP_MID: 11,
+  CROP_READY: 12,
+  FLOWER: 13,
+  TILLED_WET: 14,
+};
+
+// Colors
+const TC = {
+  [T.GRASS]:      '#4a7c4e',
+  [T.DIRT]:       '#8B6343',
+  [T.TILLED]:     '#5a3a1a',
+  [T.WATER]:      '#1a6fbf',
+  [T.TREE]:       '#2d5a1b',
+  [T.ROCK]:       '#888',
+  [T.TALL_GRASS]: '#3a6e40',
+  [T.PATH]:       '#b8956a',
+  [T.FENCE]:      '#8B6343',
+  [T.HOUSE]:      '#c0392b',
+  [T.CROP_SPROUT]:'#5a3a1a',
+  [T.CROP_MID]:   '#5a3a1a',
+  [T.CROP_READY]: '#5a3a1a',
+  [T.FLOWER]:     '#4a7c4e',
+  [T.TILLED_WET]: '#3a2010',
+};
+
+// ======================== MAP GENERATION ========================
+function createMap() {
+  const map = [];
+  for (let y = 0; y < MAP_H; y++) {
+    map[y] = [];
+    for (let x = 0; x < MAP_W; x++) {
+      map[y][x] = { type: T.GRASS, crop: null, walkable: true };
+    }
+  }
+
+  // Farm area (tilled-able)
+  for (let y = 2; y < 8; y++)
+    for (let x = 1; x < 9; x++)
+      map[y][x].type = T.DIRT;
+
+  // Water source
+  for (let y = 2; y < 5; y++)
+    for (let x = 10; x < 12; x++) {
+      map[y][x].type = T.WATER;
+      map[y][x].walkable = false;
+    }
+
+  // House
+  for (let y = 1; y < 3; y++)
+    for (let x = 14; x < 18; x++) {
+      map[y][x].type = T.HOUSE;
+      map[y][x].walkable = false;
+    }
+
+  // Path
+  for (let x = 0; x < MAP_W; x++) map[9][x].type = T.PATH;
+  for (let y = 0; y < MAP_H; y++) map[y][0].type = T.PATH;
+
+  // Trees border
+  for (let y = 10; y < MAP_H; y++)
+    for (let x = 0; x < MAP_W; x++) {
+      if (Math.random() < 0.15) {
+        map[y][x].type = T.TREE;
+        map[y][x].walkable = false;
+      } else if (Math.random() < 0.35) {
+        map[y][x].type = T.TALL_GRASS;
+      } else {
+        map[y][x].type = T.GRASS;
+      }
+    }
+
+  // Rocks
+  const rockPos = [[11,4],[12,6],[15,12],[18,15],[20,11]];
+  rockPos.forEach(([rx,ry]) => {
+    if (ry < MAP_H && rx < MAP_W) {
+      map[ry][rx].type = T.ROCK;
+      map[ry][rx].walkable = false;
+    }
+  });
+
+  // Flowers scattered
+  [[3,13],[7,16],[10,14],[14,18],[20,13]].forEach(([fx,fy]) => {
+    if (fy < MAP_H && fx < MAP_W && map[fy][fx].walkable)
+      map[fy][fx].type = T.FLOWER;
+  });
+
+  return map;
+}
+
+// ======================== GAME STATE ========================
+const CROPS = {
+  carrot: { name: 'Cenoura', emoji: '🥕', stages: 3, growTime: 3, color: '#ff6600', seedColor: '#a0522d' },
+  tomato: { name: 'Tomate',  emoji: '🍅', stages: 3, growTime: 4, color: '#cc2200', seedColor: '#8B6343' },
+  corn:   { name: 'Milho',   emoji: '🌽', stages: 3, growTime: 5, color: '#FFD700', seedColor: '#8B6343' },
+};
+
+const MONSTERS = [
+  { name: 'Plantinha', type: 'planta', hp: 20, maxHp: 20, atk: 6,  def: 3, xp: 15, color: '#22aa44', emoji: '🌱', moves: ['Golpe Folha', 'Veneno'], rarity: 0.4 },
+  { name: 'Rochedão', type: 'pedra',  hp: 30, maxHp: 30, atk: 8,  def: 6, xp: 20, color: '#888888', emoji: '🪨', moves: ['Arremesso', 'Defesa Dura'], rarity: 0.3 },
+  { name: 'Aquafim',  type: 'água',   hp: 25, maxHp: 25, atk: 10, def: 2, xp: 25, color: '#2288ff', emoji: '💧', moves: ['Jato D\'Água', 'Espirro'], rarity: 0.2 },
+  { name: 'Flamix',   type: 'fogo',   hp: 22, maxHp: 22, atk: 12, def: 2, xp: 30, color: '#ff4400', emoji: '🔥', moves: ['Brasa', 'Chama'], rarity: 0.08 },
+  { name: 'Sombrix',  type: 'sombra', hp: 18, maxHp: 18, atk: 14, def: 1, xp: 40, color: '#6600aa', emoji: '👁️', moves: ['Olhar Sombrio', 'Noite Eterna'], rarity: 0.02 },
+];
+
+const PLAYER_MOVES = ['Soco', 'Rasteira', 'Bola de Fogo', 'Cura'];
+
+const state = {
+  map: createMap(),
+  player: {
+    x: 3, y: 5,
+    hp: 50, maxHp: 50,
+    money: 100,
+    xp: 0, level: 1,
+    tool: 'hoe',
+    seeds: { carrot: 5, tomato: 3, corn: 2 },
+    bag: [],
+    captured: [],
+    steps: 0,
+  },
+  camera: { x: 0, y: 0 },
+  day: 1,
+  time: 8,
+  season: 'Primavera',
+  mode: 'explore', // explore | battle | menu
+  battle: null,
+  ui: { message: 'Bem-vindo ao FarmMon DS! Use WASD para mover.', msgTimer: 180 },
+  selectedSeed: 'carrot',
+};
+
+// ======================== INPUT ========================
+const keys = {};
+const justPressed = {};
+
+document.addEventListener('keydown', e => {
+  if (!keys[e.code]) justPressed[e.code] = true;
+  keys[e.code] = true;
+  e.preventDefault();
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// ======================== BATTLE SYSTEM ========================
+function startBattle(monster) {
+  const m = JSON.parse(JSON.stringify(monster));
+  m.hp = m.maxHp;
+  state.mode = 'battle';
+  state.battle = {
+    enemy: m,
+    playerHp: state.player.hp,
+    turn: 'player',
+    phase: 'choose', // choose | animate | result
+    selectedMove: 0,
+    log: [`Um ${m.emoji} ${m.name} selvagem apareceu!`],
+    animTimer: 0,
+    caught: false,
+    fled: false,
+    result: null,
+  };
+}
+
+function battleMove(moveIdx) {
+  const b = state.battle;
+  const p = state.player;
+  if (b.phase !== 'choose' || b.turn !== 'player') return;
+
+  b.phase = 'animate';
+  b.animTimer = 60;
+
+  if (moveIdx === 3) { // Cura
+    const heal = 10 + p.level * 2;
+    b.playerHp = Math.min(p.maxHp, b.playerHp + heal);
+    b.log = [`Você se curou em ${heal} HP!`];
+  } else if (moveIdx === 4) { // Capturar
+    const chance = b.enemy.hp / b.enemy.maxHp < 0.3 ? 0.6 : 0.2;
+    if (Math.random() < chance) {
+      b.caught = true;
+      b.log = [`${b.enemy.emoji} ${b.enemy.name} foi capturado!`];
+      p.captured.push({ ...b.enemy, nickname: b.enemy.name });
+      b.result = 'caught';
+    } else {
+      b.log = [`${b.enemy.name} escapou da Captura!`];
+    }
+  } else if (moveIdx === 5) { // Fugir
+    if (Math.random() < 0.7) {
+      b.fled = true;
+      b.log = ['Você fugiu!'];
+      b.result = 'fled';
+    } else {
+      b.log = ['Não conseguiu fugir!'];
+    }
+  } else {
+    const dmg = Math.max(1, (5 + p.level * 3) - b.enemy.def + Math.floor(Math.random()*5));
+    b.enemy.hp = Math.max(0, b.enemy.hp - dmg);
+    b.log = [`${PLAYER_MOVES[moveIdx]} causou ${dmg} de dano!`];
+    if (b.enemy.hp <= 0) {
+      b.result = 'win';
+      const xpGain = b.enemy.xp;
+      p.xp += xpGain;
+      b.log.push(`${b.enemy.name} foi derrotado! +${xpGain} XP`);
+      checkLevelUp();
+    }
+  }
+
+  setTimeout(() => {
+    if (b.result) {
+      setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 1500);
+      return;
+    }
+    // Enemy turn
+    b.turn = 'enemy';
+    const eDmg = Math.max(1, b.enemy.atk - 2 + Math.floor(Math.random()*4));
+    b.playerHp = Math.max(0, b.playerHp - eDmg);
+    b.log = [`${b.enemy.name} usou ${b.enemy.moves[Math.floor(Math.random()*b.enemy.moves.length)]}! -${eDmg} HP`];
+    p.hp = b.playerHp;
+    if (b.playerHp <= 0) {
+      b.result = 'lose';
+      b.log.push('Você foi derrotado! Voltando para casa...');
+      p.hp = Math.floor(p.maxHp / 2);
+      setTimeout(() => {
+        state.player.x = 3; state.player.y = 5;
+        state.mode = 'explore'; state.battle = null;
+      }, 2000);
+      return;
+    }
+    b.turn = 'player';
+    b.phase = 'choose';
+  }, 800);
+}
+
+function checkLevelUp() {
+  const p = state.player;
+  const needed = p.level * 50;
+  if (p.xp >= needed) {
+    p.xp -= needed;
+    p.level++;
+    p.maxHp += 10;
+    p.hp = p.maxHp;
+    setMessage(`LEVEL UP! Agora você é nível ${p.level}! HP máximo: ${p.maxHp}`);
+  }
+}
+
+// ======================== FARMING ========================
+function useTool(tx, ty) {
+  const p = state.player;
+  const tile = state.map[ty]?.[tx];
+  if (!tile) return;
+
+  if (p.tool === 'hoe') {
+    if (tile.type === T.GRASS || tile.type === T.DIRT || tile.type === T.FLOWER) {
+      tile.type = T.TILLED;
+      setMessage('Solo arado! Plante sementes agora.');
+    }
+  } else if (p.tool === 'seeds') {
+    if (tile.type === T.TILLED || tile.type === T.TILLED_WET) {
+      const seedCount = p.seeds[state.selectedSeed];
+      if (seedCount > 0) {
+        tile.crop = { type: state.selectedSeed, stage: 0, watered: tile.type === T.TILLED_WET, daysGrown: 0 };
+        tile.type = T.CROP_SPROUT;
+        p.seeds[state.selectedSeed]--;
+        setMessage(`Plantou ${CROPS[state.selectedSeed].name}!`);
+      } else {
+        setMessage(`Sem sementes de ${CROPS[state.selectedSeed].name}!`);
+      }
+    }
+  } else if (p.tool === 'watering') {
+    if (tile.type === T.TILLED || tile.type === T.CROP_SPROUT || tile.type === T.CROP_MID) {
+      if (tile.type === T.TILLED) tile.type = T.TILLED_WET;
+      if (tile.crop) tile.crop.watered = true;
+      setMessage('Solo regado!');
+    }
+  } else if (p.tool === 'scythe') {
+    if (tile.type === T.CROP_READY) {
+      const crop = tile.crop;
+      const sell = { carrot: 25, tomato: 40, corn: 55 }[crop.type] || 20;
+      p.money += sell;
+      tile.type = T.TILLED;
+      tile.crop = null;
+      setMessage(`Colheu ${CROPS[crop.type].name}! +${sell}G`);
+    }
+  }
+}
+
+function advanceDay() {
+  state.day++;
+  state.time = 8;
+  setMessage(`Dia ${state.day} começa! As colheitas cresceram.`);
+  // Grow crops
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const tile = state.map[y][x];
+      if (tile.crop) {
+        if (tile.crop.watered) {
+          tile.crop.daysGrown++;
+          const crop = CROPS[tile.crop.type];
+          const progress = tile.crop.daysGrown / crop.growTime;
+          if (progress < 0.4) { tile.type = T.CROP_SPROUT; tile.crop.stage = 0; }
+          else if (progress < 0.8) { tile.type = T.CROP_MID; tile.crop.stage = 1; }
+          else { tile.type = T.CROP_READY; tile.crop.stage = 2; }
+        }
+        tile.crop.watered = false;
+        if (tile.type === T.TILLED_WET) tile.type = T.TILLED;
+      }
+    }
+  }
+  // Shop restocks seeds
+  state.player.seeds.carrot += 2;
+  state.player.seeds.tomato += 1;
+}
+
+function setMessage(msg) {
+  state.ui.message = msg;
+  state.ui.msgTimer = 200;
+}
+
+// ======================== UPDATE ========================
+let lastTime = 0;
+let moveTimer = 0;
+
+function update(ts) {
+  const dt = ts - lastTime;
+  lastTime = ts;
+
+  if (state.mode === 'explore') {
+    updateExplore(dt);
+  } else if (state.mode === 'battle') {
+    updateBattle();
+  }
+
+  // Clear justPressed
+  for (const k in justPressed) delete justPressed[k];
+
+  if (state.ui.msgTimer > 0) state.ui.msgTimer--;
+}
+
+function updateExplore(dt) {
+  const p = state.player;
+  moveTimer -= dt;
+
+  // Tool selection
+  if (justPressed['Digit1']) { p.tool = 'hoe'; setMessage('Enxada equipada.'); }
+  if (justPressed['Digit2']) { p.tool = 'seeds'; setMessage(`Sementes: ${CROPS[state.selectedSeed].name}`); }
+  if (justPressed['Digit3']) { p.tool = 'watering'; setMessage('Regador equipado.'); }
+  if (justPressed['Digit4']) { p.tool = 'scythe'; setMessage('Foice equipada.'); }
+
+  // Cycle seeds
+  if (justPressed['KeyQ'] && p.tool === 'seeds') {
+    const s = Object.keys(CROPS);
+    const i = s.indexOf(state.selectedSeed);
+    state.selectedSeed = s[(i + 1) % s.length];
+    setMessage(`Sementes: ${CROPS[state.selectedSeed].name}`);
+  }
+
+  // Advance day
+  if (justPressed['Space']) advanceDay();
+
+  // Movement
+  let dx = 0, dy = 0;
+  if ((keys['ArrowLeft']  || keys['KeyA']) && moveTimer < 0) dx = -1;
+  if ((keys['ArrowRight'] || keys['KeyD']) && moveTimer < 0) dx = 1;
+  if ((keys['ArrowUp']    || keys['KeyW']) && moveTimer < 0) dy = -1;
+  if ((keys['ArrowDown']  || keys['KeyS']) && moveTimer < 0) dy = 1;
+
+  if (dx !== 0 || dy !== 0) {
+    const nx = p.x + dx;
+    const ny = p.y + dy;
+    const tile = state.map[ny]?.[nx];
+    if (tile && tile.walkable && nx >= 0 && ny >= 0 && nx < MAP_W && ny < MAP_H) {
+      p.x = nx; p.y = ny;
+      p.steps++;
+      moveTimer = 120;
+      // Random encounter in tall grass
+      if (tile.type === T.TALL_GRASS && Math.random() < 0.15) {
+        const roll = Math.random();
+        let cum = 0;
+        for (const m of MONSTERS) {
+          cum += m.rarity;
+          if (roll < cum) { startBattle(m); break; }
+        }
+      }
+    }
+  }
+
+  // Interact
+  if (justPressed['KeyE'] || justPressed['KeyZ']) {
+    // Use tool on adjacent tile or facing tile
+    useTool(p.x, p.y - 1); // interact ahead (up)
+    // Also allow on same tile for farming
+    const tile = state.map[p.y]?.[p.x];
+    if (tile) {
+      if (p.tool === 'hoe' && (tile.type === T.GRASS || tile.type === T.DIRT || tile.type === T.FLOWER)) useTool(p.x, p.y);
+      if (p.tool === 'seeds' && (tile.type === T.TILLED || tile.type === T.TILLED_WET)) useTool(p.x, p.y);
+      if (p.tool === 'watering') useTool(p.x, p.y);
+      if (p.tool === 'scythe' && tile.type === T.CROP_READY) useTool(p.x, p.y);
+    }
+  }
+
+  // Camera follow
+  state.camera.x = Math.max(0, Math.min(MAP_W - VIEW_W, p.x - Math.floor(VIEW_W / 2)));
+  state.camera.y = Math.max(0, Math.min(MAP_H - VIEW_H, p.y - Math.floor(VIEW_H / 2)));
+}
+
+function updateBattle() {
+  const b = state.battle;
+  if (!b || b.phase !== 'choose') return;
+  if (justPressed['Digit1']) battleMove(0);
+  if (justPressed['Digit2']) battleMove(1);
+  if (justPressed['Digit3']) battleMove(2);
+  if (justPressed['Digit4']) battleMove(3);
+  if (justPressed['KeyC']) battleMove(4);
+  if (justPressed['KeyF']) battleMove(5);
+}
+
+// ======================== DRAW HELPERS ========================
+function px(n) { return Math.floor(n); }
+
+function drawPixelChar(ctx, emoji, x, y, size) {
+  ctx.font = `${size}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(emoji, x, y);
+}
+
+function drawTile(ctx, tile, sx, sy) {
+  const s = TILE;
+  // Base color
+  ctx.fillStyle = TC[tile.type] || '#4a7c4e';
+  ctx.fillRect(sx, sy, s, s);
+
+  // Details
+  if (tile.type === T.GRASS) {
+    ctx.fillStyle = '#3d6b41';
+    ctx.fillRect(sx+2, sy+s-4, 3, 4);
+    ctx.fillRect(sx+8, sy+s-6, 3, 6);
+    ctx.fillRect(sx+18, sy+s-3, 3, 3);
+  }
+  if (tile.type === T.TALL_GRASS) {
+    ctx.fillStyle = '#2d5e35';
+    for (let i = 0; i < 5; i++) {
+      ctx.fillRect(sx + i*6+1, sy+2, 3, s-4);
+    }
+    ctx.fillStyle = '#4a7c4e';
+    for (let i = 0; i < 5; i++) {
+      ctx.fillRect(sx + i*6+2, sy+8, 2, s-10);
+    }
+  }
+  if (tile.type === T.TILLED || tile.type === T.TILLED_WET) {
+    const c = tile.type === T.TILLED_WET ? '#2a1a08' : '#5a3a1a';
+    ctx.fillStyle = c;
+    ctx.fillRect(sx, sy, s, s);
+    ctx.fillStyle = tile.type === T.TILLED_WET ? '#3d2510' : '#6b4820';
+    for (let i = 0; i < 4; i++) {
+      ctx.fillRect(sx, sy + i*8 + 2, s, 3);
+    }
+  }
+  if (tile.type === T.WATER) {
+    ctx.fillStyle = '#1a6fbf';
+    ctx.fillRect(sx, sy, s, s);
+    ctx.fillStyle = '#2a8fff';
+    for (let i = 0; i < 3; i++) {
+      ctx.fillRect(sx + i*10 + 2, sy + 10, 8, 3);
+      ctx.fillRect(sx + i*10 + 5, sy + 20, 8, 3);
+    }
+  }
+  if (tile.type === T.TREE) {
+    ctx.fillStyle = '#4a7c4e';
+    ctx.fillRect(sx, sy, s, s);
+    // trunk
+    ctx.fillStyle = '#5C3317';
+    ctx.fillRect(sx+12, sy+18, 8, 14);
+    // leaves
+    ctx.fillStyle = '#2d5a1b';
+    ctx.fillRect(sx+4, sy+2, 24, 20);
+    ctx.fillStyle = '#3a7022';
+    ctx.fillRect(sx+8, sy+4, 16, 16);
+  }
+  if (tile.type === T.ROCK) {
+    ctx.fillStyle = '#4a7c4e';
+    ctx.fillRect(sx, sy, s, s);
+    ctx.fillStyle = '#999';
+    ctx.fillRect(sx+4, sy+8, 24, 18);
+    ctx.fillStyle = '#777';
+    ctx.fillRect(sx+4, sy+8, 24, 6);
+    ctx.fillStyle = '#bbb';
+    ctx.fillRect(sx+6, sy+10, 10, 4);
+  }
+  if (tile.type === T.PATH) {
+    ctx.fillStyle = '#c9a86c';
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#c9a86c' : '#b8956a';
+      ctx.fillRect(sx + i*11, sy, 11, s);
+    }
+  }
+  if (tile.type === T.FENCE) {
+    ctx.fillStyle = '#8B6343';
+    ctx.fillRect(sx, sy+12, s, 6);
+    ctx.fillRect(sx+4, sy+4, 6, 24);
+  }
+  if (tile.type === T.HOUSE) {
+    ctx.fillStyle = '#e74c3c';
+    ctx.fillRect(sx, sy, s, s);
+    ctx.fillStyle = '#c0392b';
+    ctx.fillRect(sx, sy, s, 10);
+    ctx.fillStyle = '#f9c784';
+    ctx.fillRect(sx+6, sy+12, 10, 14);
+    ctx.fillStyle = '#2980b9';
+    ctx.fillRect(sx+8, sy+14, 6, 8);
+  }
+  if (tile.type === T.FLOWER) {
+    ctx.fillStyle = '#4a7c4e';
+    ctx.fillRect(sx, sy, s, s);
+    const colors = ['#ff88cc', '#ffcc00', '#ff4444', '#aa88ff'];
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(sx + i*10 + 2, sy + 8, 8, 8);
+      ctx.fillStyle = '#ffff88';
+      ctx.fillRect(sx + i*10 + 5, sy + 11, 3, 3);
+    }
+  }
+  if (tile.type === T.CROP_SPROUT || tile.type === T.CROP_MID || tile.type === T.CROP_READY) {
+    ctx.fillStyle = tile.crop?.watered ? '#2a1a08' : '#5a3a1a';
+    ctx.fillRect(sx, sy, s, s);
+    ctx.fillStyle = '#6b4820';
+    for (let i = 0; i < 4; i++) ctx.fillRect(sx, sy + i*8 + 2, s, 3);
+    const crop = tile.crop ? CROPS[tile.crop.type] : CROPS.carrot;
+    if (tile.type === T.CROP_SPROUT) {
+      ctx.fillStyle = '#22aa44';
+      ctx.fillRect(sx+14, sy+20, 4, 10);
+      ctx.fillRect(sx+10, sy+16, 12, 5);
+    } else if (tile.type === T.CROP_MID) {
+      ctx.fillStyle = '#22aa44';
+      ctx.fillRect(sx+14, sy+10, 4, 20);
+      ctx.fillRect(sx+6, sy+12, 20, 8);
+      ctx.fillStyle = '#11882a';
+      ctx.fillRect(sx+9, sy+8, 14, 10);
+    } else {
+      ctx.fillStyle = '#22aa44';
+      ctx.fillRect(sx+14, sy+8, 4, 22);
+      ctx.fillRect(sx+4, sy+10, 24, 10);
+      ctx.fillStyle = crop.color;
+      ctx.fillRect(sx+10, sy+14, 12, 10);
+    }
+  }
+}
+
+// ======================== DRAW TOP SCREEN ========================
+function drawTop() {
+  const ctx = tCtx;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, 512, 280);
+
+  if (state.mode === 'explore') {
+    drawWorld(ctx);
+    drawHUD(ctx);
+  } else if (state.mode === 'battle') {
+    drawBattleTop(ctx);
+  }
+}
+
+function drawWorld(ctx) {
+  const cam = state.camera;
+  for (let y = 0; y < VIEW_H + 1; y++) {
+    for (let x = 0; x < VIEW_W + 1; x++) {
+      const mx = x + cam.x;
+      const my = y + cam.y;
+      if (mx >= MAP_W || my >= MAP_H) continue;
+      const tile = state.map[my][mx];
+      const sx = x * TILE;
+      const sy = y * TILE;
+      drawTile(ctx, tile, sx, sy);
+    }
+  }
+
+  // Player
+  const px2 = (state.player.x - cam.x) * TILE;
+  const py2 = (state.player.y - cam.y) * TILE;
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.fillRect(px2+4, py2+26, 24, 6);
+  // Body
+  ctx.fillStyle = '#3498db';
+  ctx.fillRect(px2+8, py2+12, 16, 14);
+  // Head
+  ctx.fillStyle = '#f4d03f';
+  ctx.fillRect(px2+8, py2+4, 16, 12);
+  // Eyes
+  ctx.fillStyle = '#000';
+  ctx.fillRect(px2+11, py2+7, 3, 3);
+  ctx.fillRect(px2+18, py2+7, 3, 3);
+  // Hat
+  ctx.fillStyle = '#8B4513';
+  ctx.fillRect(px2+6, py2+2, 20, 4);
+  ctx.fillRect(px2+10, py2-4, 12, 6);
+  // Legs
+  ctx.fillStyle = '#2c3e50';
+  ctx.fillRect(px2+8, py2+26, 7, 6);
+  ctx.fillRect(px2+17, py2+26, 7, 6);
+}
+
+function drawHUD(ctx) {
+  // Top bar
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(0, 0, 512, 20);
+  ctx.fillStyle = '#ffd700';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Dia ${state.day} | ${state.season} | 💰${state.player.money}G`, 6, 14);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ff6666';
+  ctx.fillText(`❤️ ${state.player.hp}/${state.player.maxHp}  ⭐Lv${state.player.level}`, 506, 14);
+
+  // Message box
+  if (state.ui.msgTimer > 0) {
+    const alpha = Math.min(1, state.ui.msgTimer / 30);
+    ctx.fillStyle = `rgba(0,0,0,${0.8 * alpha})`;
+    ctx.fillRect(4, 240, 504, 36);
+    ctx.strokeStyle = `rgba(255,215,0,${alpha})`;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(4, 240, 504, 36);
+    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+    ctx.font = '13px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(state.ui.message, 256, 262);
+  }
+}
+
+function drawBattleTop(ctx) {
+  const b = state.battle;
+  if (!b) return;
+
+  // Sky bg
+  const grad = ctx.createLinearGradient(0, 0, 0, 280);
+  grad.addColorStop(0, '#1a1a4e');
+  grad.addColorStop(1, '#3a5a3a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 280);
+
+  // Ground lines
+  ctx.fillStyle = '#2d4a2d';
+  ctx.fillRect(0, 180, 512, 100);
+  ctx.fillStyle = '#1d3a1d';
+  ctx.fillRect(0, 180, 512, 6);
+
+  // Player side
+  ctx.fillStyle = '#2d4a6a';
+  ctx.fillRect(20, 160, 80, 25);
+  // Player sprite
+  ctx.fillStyle = '#3498db';
+  ctx.fillRect(40, 110, 40, 50);
+  ctx.fillStyle = '#f4d03f';
+  ctx.fillRect(40, 90, 40, 24);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(48, 98, 6, 6);
+  ctx.fillRect(60, 98, 6, 6);
+  ctx.fillStyle = '#8B4513';
+  ctx.fillRect(34, 88, 52, 6);
+
+  // Enemy
+  const enemy = b.enemy;
+  // Enemy platform
+  ctx.fillStyle = '#4a2d6a';
+  ctx.fillRect(380, 120, 100, 20);
+  // Enemy sprite (big)
+  ctx.fillStyle = enemy.color;
+  ctx.fillRect(390, 50, 80, 75);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(400, 65, 15, 15);
+  ctx.fillRect(440, 65, 15, 15);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(404, 68, 8, 8);
+  ctx.fillRect(444, 68, 8, 8);
+  // Mouth
+  ctx.fillStyle = '#000';
+  ctx.fillRect(410, 88, 20, 6);
+  ctx.fillStyle = '#ff4444';
+  ctx.fillRect(412, 90, 16, 4);
+  // Emoji label
+  ctx.font = '30px serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(enemy.emoji, 430, 170);
+
+  // Enemy HP bar
+  ctx.fillStyle = 'rgba(0,0,0,0.8)';
+  ctx.fillRect(300, 10, 200, 60);
+  ctx.strokeStyle = '#ffd700';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(300, 10, 200, 60);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 14px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(enemy.emoji + ' ' + enemy.name, 308, 28);
+  ctx.fillStyle = '#aaa';
+  ctx.font = '10px monospace';
+  ctx.fillText(`Tipo: ${enemy.type}`, 308, 42);
+  // HP bar
+  const hpPct = enemy.hp / enemy.maxHp;
+  ctx.fillStyle = '#333';
+  ctx.fillRect(308, 50, 180, 12);
+  ctx.fillStyle = hpPct > 0.5 ? '#22cc44' : hpPct > 0.25 ? '#ffaa00' : '#ff2222';
+  ctx.fillRect(308, 50, Math.floor(180 * hpPct), 12);
+  ctx.fillStyle = '#fff';
+  ctx.font = '10px monospace';
+  ctx.fillText(`${enemy.hp}/${enemy.maxHp}`, 310, 60);
+
+  // Player HP bar
+  ctx.fillStyle = 'rgba(0,0,0,0.8)';
+  ctx.fillRect(12, 10, 200, 60);
+  ctx.strokeStyle = '#ffd700';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(12, 10, 200, 60);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 14px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`🧑 Você  Lv${state.player.level}`, 20, 28);
+  const phpPct = b.playerHp / state.player.maxHp;
+  ctx.fillStyle = '#333';
+  ctx.fillRect(20, 38, 180, 12);
+  ctx.fillStyle = phpPct > 0.5 ? '#22cc44' : phpPct > 0.25 ? '#ffaa00' : '#ff2222';
+  ctx.fillRect(20, 38, Math.floor(180 * phpPct), 12);
+  ctx.fillStyle = '#fff';
+  ctx.font = '10px monospace';
+  ctx.fillText(`${b.playerHp}/${state.player.maxHp}`, 22, 48);
+
+  // Battle log
+  ctx.fillStyle = 'rgba(0,0,0,0.85)';
+  ctx.fillRect(0, 225, 512, 55);
+  ctx.strokeStyle = '#ffd700';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, 225, 512, 55);
+  ctx.fillStyle = '#fff';
+  ctx.font = '13px monospace';
+  ctx.textAlign = 'left';
+  for (let i = 0; i < Math.min(b.log.length, 3); i++) {
+    ctx.fillText(b.log[b.log.length - 1 - i] || '', 10, 242 + i*14);
+  }
+}
+
+// ======================== DRAW BOTTOM SCREEN ========================
+function drawBottom() {
+  const ctx = bCtx;
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, 512, 200);
+
+  if (state.mode === 'explore') {
+    drawExploreBottom(ctx);
+  } else if (state.mode === 'battle') {
+    drawBattleBottom(ctx);
+  }
+}
+
+function drawExploreBottom(ctx) {
+  const p = state.player;
+
+  // Left panel: tools
+  ctx.fillStyle = '#1a2a1a';
+  ctx.fillRect(0, 0, 160, 200);
+  ctx.strokeStyle = '#4a7c4e';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, 0, 160, 200);
+
+  ctx.fillStyle = '#ffd700';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('— FERRAMENTAS —', 80, 16);
+
+  const tools = [
+    { id: 'hoe',      label: '1️⃣ Enxada',     desc: 'Arar o solo' },
+    { id: 'seeds',    label: '2️⃣ Sementes',   desc: CROPS[state.selectedSeed].emoji + ' ' + CROPS[state.selectedSeed].name },
+    { id: 'watering', label: '3️⃣ Regador',    desc: 'Regar plantas' },
+    { id: 'scythe',   label: '4️⃣ Foice',      desc: 'Colher prontos' },
+  ];
+
+  tools.forEach((t, i) => {
+    const active = p.tool === t.id;
+    if (active) {
+      ctx.fillStyle = '#2a4a2a';
+      ctx.fillRect(4, 24 + i*40, 152, 36);
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(4, 24 + i*40, 152, 36);
+    }
+    ctx.fillStyle = active ? '#ffd700' : '#aaa';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(t.label, 12, 38 + i*40);
+    ctx.fillStyle = '#888';
+    ctx.font = '10px monospace';
+    ctx.fillText(t.desc, 12, 52 + i*40);
+  });
+
+  // Divider
+  ctx.strokeStyle = '#4a7c4e';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(160, 0); ctx.lineTo(160, 200);
+  ctx.stroke();
+
+  // Center panel: inventory
+  ctx.fillStyle = '#1a1a2a';
+  ctx.fillRect(162, 0, 180, 200);
+  ctx.strokeStyle = '#4a4a8e';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(162, 0, 180, 200);
+
+  ctx.fillStyle = '#ffd700';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('— MOCHILA —', 252, 16);
+
+  ctx.font = '11px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff';
+  ctx.fillText(`💰 Dinheiro: ${p.money}G`, 170, 35);
+  ctx.fillText(`⭐ XP: ${p.xp} / ${p.level * 50}`, 170, 50);
+  ctx.fillText(`🐾 Capturados: ${p.captured.length}`, 170, 65);
+
+  ctx.fillStyle = '#88ff88';
+  ctx.fillText('Sementes:', 170, 85);
+  ctx.fillStyle = '#ccc';
+  ctx.fillText(`  🥕 Cenoura: ${p.seeds.carrot}`, 170, 100);
+  ctx.fillText(`  🍅 Tomate: ${p.seeds.tomato}`, 170, 115);
+  ctx.fillText(`  🌽 Milho: ${p.seeds.corn}`, 170, 130);
+
+  ctx.fillStyle = '#88aaff';
+  ctx.fillText('Criaturas:', 170, 150);
+  if (p.captured.length === 0) {
+    ctx.fillStyle = '#666';
+    ctx.fillText('  Nenhuma ainda...', 170, 165);
+  } else {
+    p.captured.slice(0, 2).forEach((c, i) => {
+      ctx.fillStyle = '#ccc';
+      ctx.fillText(`  ${c.emoji} ${c.name}`, 170, 165 + i*15);
+    });
+  }
+
+  // Right panel: map minimap
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(344, 0, 168, 200);
+  ctx.strokeStyle = '#666';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(344, 0, 168, 200);
+
+  ctx.fillStyle = '#ffd700';
+  ctx.font = 'bold 11px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('— MINIMAPA —', 428, 14);
+
+  const mmW = 148, mmH = 170;
+  const mmX = 354, mmY = 20;
+  const tw2 = mmW / MAP_W;
+  const th2 = mmH / MAP_H;
+
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const t2 = state.map[y][x].type;
+      const colors = {
+        [T.GRASS]: '#4a7c4e', [T.TALL_GRASS]: '#3a6e40',
+        [T.DIRT]: '#8B6343', [T.TILLED]: '#5a3a1a', [T.TILLED_WET]: '#3a2010',
+        [T.WATER]: '#1a6fbf', [T.TREE]: '#2d5a1b', [T.ROCK]: '#888',
+        [T.PATH]: '#b8956a', [T.FENCE]: '#8B6343', [T.HOUSE]: '#c0392b',
+        [T.FLOWER]: '#ff88cc',
+        [T.CROP_SPROUT]: '#22aa44', [T.CROP_MID]: '#33bb55', [T.CROP_READY]: '#ffd700',
+      };
+      ctx.fillStyle = colors[t2] || '#333';
+      ctx.fillRect(mmX + x * tw2, mmY + y * th2, Math.ceil(tw2), Math.ceil(th2));
+    }
+  }
+  // Player dot
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(mmX + state.player.x * tw2 - 2, mmY + state.player.y * th2 - 2, 5, 5);
+  // Camera rect
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(mmX + state.camera.x * tw2, mmY + state.camera.y * th2, VIEW_W * tw2, VIEW_H * th2);
+
+  // Controls hint
+  ctx.fillStyle = '#555';
+  ctx.font = '9px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('Q: trocar semente  |  Space: dormir', 428, 195);
+}
+
+function drawBattleBottom(ctx) {
+  const b = state.battle;
+  if (!b) return;
+
+  ctx.fillStyle = '#0a0a1a';
+  ctx.fillRect(0, 0, 512, 200);
+  ctx.strokeStyle = '#ffd700';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(2, 2, 508, 196);
+
+  if (b.phase !== 'choose') {
+    ctx.fillStyle = '#fff';
+    ctx.font = '16px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Aguardando...', 256, 100);
+    return;
+  }
+
+  ctx.fillStyle = '#ffd700';
+  ctx.font = 'bold 13px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('— ESCOLHA UMA AÇÃO —', 256, 18);
+
+  // Move buttons grid
+  const moves = [
+    { key: '1', label: PLAYER_MOVES[0], color: '#cc4444', desc: 'Ataque físico básico' },
+    { key: '2', label: PLAYER_MOVES[1], color: '#cc8844', desc: 'Derruba o inimigo' },
+    { key: '3', label: PLAYER_MOVES[2], color: '#cc4422', desc: 'Ataque especial de fogo' },
+    { key: '4', label: PLAYER_MOVES[3], color: '#44cc44', desc: 'Recupera 10+ HP' },
+  ];
+
+  moves.forEach((m, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const bx = 10 + col * 250;
+    const by = 30 + row * 60;
+    ctx.fillStyle = '#1a1a2a';
+    ctx.fillRect(bx, by, 240, 50);
+    ctx.strokeStyle = m.color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, 240, 50);
+    ctx.fillStyle = m.color;
+    ctx.font = 'bold 14px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`[${m.key}] ${m.label}`, bx+8, by+20);
+    ctx.fillStyle = '#888';
+    ctx.font = '11px monospace';
+    ctx.fillText(m.desc, bx+8, by+38);
+  });
+
+  // Special actions
+  const hp = b.playerHp / state.player.maxHp;
+  const ehp = b.enemy.hp / b.enemy.maxHp;
+  ctx.fillStyle = '#1a1a2a';
+  ctx.fillRect(10, 155, 240, 38);
+  ctx.strokeStyle = '#4488ff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(10, 155, 240, 38);
+  ctx.fillStyle = '#4488ff';
+  ctx.font = 'bold 13px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`[C] Capturar ${b.enemy.emoji}`, 18, 172);
+  ctx.fillStyle = '#888';
+  ctx.font = '10px monospace';
+  ctx.fillText(ehp < 0.3 ? 'Chance boa!' : 'Enfraqueça primeiro', 18, 186);
+
+  ctx.fillStyle = '#1a1a2a';
+  ctx.fillRect(262, 155, 240, 38);
+  ctx.strokeStyle = '#888844';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(262, 155, 240, 38);
+  ctx.fillStyle = '#aaaa44';
+  ctx.font = 'bold 13px monospace';
+  ctx.fillText('[F] Fugir da batalha', 270, 172);
+  ctx.fillStyle = '#888';
+  ctx.font = '10px monospace';
+  ctx.fillText('70% de chance de fugir', 270, 186);
+}
+
+// ======================== MAIN LOOP ========================
+function gameLoop(ts) {
+  update(ts);
+  drawTop();
+  drawBottom();
+  requestAnimationFrame(gameLoop);
+}
+
+// Initial message
+setMessage('Bem-vindo ao FarmMon DS! Plante, cuide e capture criaturas!');
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
