@@ -2,520 +2,297 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>FarmMon - Cultive & Capture!</title>
+<title>FarmMon DS</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    background: #1a1a2e;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    font-family: 'Courier New', monospace;
-    color: #fff;
-    overflow: hidden;
-  }
-  #game-title {
-    font-size: 28px;
-    color: #ffd700;
-    text-shadow: 2px 2px #8B4513, 0 0 10px #ff6;
-    margin-bottom: 8px;
-    letter-spacing: 3px;
-  }
-  #screens {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-  }
-  .screen-label {
-    font-size: 10px;
-    color: #888;
-    letter-spacing: 2px;
-    margin-bottom: 2px;
-  }
-  canvas {
-    image-rendering: pixelated;
-    display: block;
-    border: 3px solid #555;
-  }
-  #top-screen {
-    border-color: #888;
-    border-radius: 8px 8px 0 0;
-    background: #000;
-  }
-  #bottom-screen {
-    border-color: #888;
-    border-radius: 0 0 8px 8px;
-    background: #111;
-  }
-  #hinge {
-    width: 520px;
-    height: 10px;
-    background: linear-gradient(to right, #333, #555, #333);
-    border-left: 3px solid #888;
-    border-right: 3px solid #888;
-  }
-  #controls {
-    margin-top: 10px;
-    font-size: 11px;
-    color: #aaa;
-    text-align: center;
-    line-height: 1.8;
-  }
-  #controls span { color: #ffd700; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:#1a1a2e;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:100vh; font-family:'Courier New',monospace; color:#fff; overflow:hidden;
+}
+#game-title { font-size:26px; color:#ffd700; text-shadow:2px 2px #8B4513,0 0 10px #ff6; margin-bottom:6px; letter-spacing:3px; }
+#screens { display:flex; flex-direction:column; align-items:center; gap:0; }
+canvas { image-rendering:pixelated; display:block; }
+#top-screen { border:3px solid #888; border-radius:8px 8px 0 0; background:#000; }
+#bottom-screen { border:3px solid #888; border-radius:0 0 8px 8px; background:#111; border-top:none; }
+#hinge { width:518px; height:8px; background:linear-gradient(to right,#333,#666,#333); border-left:3px solid #888; border-right:3px solid #888; }
+#controls { margin-top:8px; font-size:11px; color:#aaa; text-align:center; line-height:2; }
+#controls span { color:#ffd700; }
 </style>
 </head>
 <body>
-
-<div id="game-title">🌾 FARMMON DS 🐉</div>
-
+<div id="game-title">🌾 FARMMON DS 🐱</div>
 <div id="screens">
-  <canvas id="top-screen" width="512" height="280"></canvas>
+  <canvas id="top-screen" width="512" height="272"></canvas>
   <div id="hinge"></div>
   <canvas id="bottom-screen" width="512" height="200"></canvas>
 </div>
-
 <div id="controls">
-  <span>WASD / Setas</span> Mover &nbsp;|&nbsp;
-  <span>E / Z</span> Interagir &nbsp;|&nbsp;
-  <span>1</span> Enxada &nbsp;|&nbsp;
-  <span>2</span> Sementes &nbsp;|&nbsp;
-  <span>3</span> Regador &nbsp;|&nbsp;
-  <span>4</span> Foice &nbsp;|&nbsp;
-  <span>Space</span> Avançar Dia
+  <span>WASD/Setas</span> Mover &nbsp;|&nbsp; <span>E/Z</span> Usar ferramenta &nbsp;|&nbsp;
+  <span>1</span> Enxada &nbsp;|&nbsp; <span>2</span> Sementes &nbsp;|&nbsp; <span>3</span> Regador &nbsp;|&nbsp; <span>4</span> Foice &nbsp;|&nbsp;
+  <span>Q</span> Trocar semente &nbsp;|&nbsp; <span>Space</span> Avançar Dia
 </div>
-
 <script>
+const RAW_SPRITES = {
+  cat: ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAS1JREFUWEdjZBhgwDjA9jOMOmA0BEZDYDQERkNgNARGQ4CkEGiKN/1ft/A0Xj3EqEFuAhDtAJDBKYYXGOacN2DA5Qhi1KC3P0hyQJrYObD+Wa+MsLZjkOUJhRTMALIcQKgVBXLg8HIALG5BPmd6+o9Bovsvw4tSZgbxrj/gwHhZxgIX+yfNBBbDl1ZIToQgB8DiF6QZnwNghhMbDUSlAWwh8P//f5SkwMjICA4VmocALNhBtr9LDAc7Qmj+SrhjQNEByynEJESiQgBkICgUahecIpQBwPLNCWbUzwUwR4BoXA4BWQwCxPic5HIA2euwRImcC5ATHSnFMdFRQKwDYFFFbDSQ7ADkLIkcAshFNKE6g+RyAN33IAtABRK6A0gtA0DqSQ4B5MSIL0sQmxABp1+4IfmdMRoAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAS5JREFUWEdjZBhgwDjA9jOMOmA0BEZDYDQERkNgNARGQ4CkEGiKN/1ft/A0Xj3EqEFuAhDtAJDBKYYXGOacN2DA5Qhi1KC3P0hyQJrYObD+Wa+MsLZjkOUJhRTMALIcQKgVBXLg8HIALG5BPmd6+o9Bovsvw4tSZgbxrj/gwHhZxgIX+yfNBBbDl1ZIToQgB8DiF6QZnwNghhMbDUSlAWwh8P//f5SkwMjICA4VmocALNhBtr9LDAc7Qmj+SrhjQNEByynEJESiQgBkICgUahecIpQBwPLNCWbUzwUwR4BoXA4BWQwCxPic5HIA2euwRImcC9ATHbFFMtFRQIoDYNFFTFSQ7ADkLIkcAshFNKjOILYsIMsBIAtABRK6A5BDiarlAHrSB4UCoexAbEIEAF7DuCGkm82WAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAATRJREFUWEftlk0OATEYhtvhBBZ+4hJIuIolErG1YseCHTcQCZauQoJLSLBwAGFG3iaflJjp1wmRSGcjmenP06fvV5Xix4/88fzCATgDzoAz4Aw4A86AlYFBrRz0F+vIPpw2+hWADYCBm8WdmG4LIgyC0+b1/mEF0EpvVP/JqfT2HqN/N5miAWIBmG5RAPwvANpbrNzb+yI7volDJyEyo6uScewmH+/8vKfeRWXFOoQAoP1F5ygAGpy7DawMvDMQBMFTFKSUysrXDZB2zH5uVBVEarZ8wGA7qFI4QWQZwICw0JuvTAWgvg/rlc9XAUHgNwwEE+PhrNz6HNCXTqHUq4AbutgnoS0AIDk22BkgAL0kdQMUPGqH/41c+2LMQywADI4D6RVAt4Ry5BxG1gB6GE0lwQnjHV9jsyEPGJWoAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAASlJREFUWEdjZBhgwDjA9jOMOmA0BEZDYDQERkNgNARGQ4CkEGiKN/1ft/A0Xj3EqEFuAhDtAJDBKYYXGOacN2DA5Qhi1KC3P0hyQJrYObD+Wa+MsLZjkOUJhRTMALIcQKgVBXLg8HIALG5BPmd6+o9Bovsvw4tSZgbxrj/gwHhZxgIX+yfNBBbDl1ZIToQgB8DiF6QZnwNghhMbDUSlAWwh8P//f5SkwMjICA4VmocALNhBtr9LDAc7Qmj+SrhjQNEByynEJESiQgBkICgUahecIpQBwPLNCWbUzwUwR4BoXA4BWQwCxPic5HIA2euwRImcC4hNdGSXhIPGAchZEjkEcBXRhKKD6EQICwFYlgQVSOgOQA4lUHaUzP9FMEGS7ADkxEhMliAUAgDK1qwhy2wo1AAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAATRJREFUWEftlk0OATEYhtvhBBZ+4hJIuIolErG1YseCHTcQCZauQoJLSLBwAGFG3iaflJjp1wmRSGcjmenP06fvV5Xix4/88fzCATgDzoAz4Aw4A86AlYFBrRz0F+vIPpw2+hWADYCBm8WdmG4LIgyC0+b1/mEF0EpvVP/JqfT2HqN/N5miAWIBmG5RAPwvANpbrNzb+yI7volDJyEyo6uScewmH+/8vKfeRWXFOoQAoP1F5ygAGpy7DawMvDMQBMFTFKSUysrXDZB2zH5uVBVEarZ8wGA7qFI4QWQZwICw0JuvTAWgvg/rlc9XAUHgNwwEE+PhrNz6HNCXTqHUq4AbutgnoS0AIDk22BkgAL0kdQMUPGqH/41c+2LMQywADI4D6RVAt4Ry5BxG1gB6GE0lwQnjHV9jsyEPGJWoAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAATFJREFUWEdjZBhgwDjA9jOMOmA0BEZDYDQERkNgNARGQ4CkEGiKN/1ft/A0Xj3EqEFuAhDtAJDBKYYXGOacN2DA5Qhi1KC3P0hyQJrYObD+Wa+MsLZjkOUJhRTMALIcQKgVBXLg8HIALG5BPmd6+o9Bovsvw4tSZgbxrj/gwHhZxgIX+yfNBBbDl1ZIToQgB8DiF6QZnwNghhMbDUSlAWwh8P//f5SkwMjICA4VmocALNhBtr9LDAc7Qmj+SrhjQNEByynEJESiQgBkICgUahecIpQBwPLNCWbUzwUwR4BoXA4BWQwCxPic5HIA2euwRImcC5ATHUieWIcQHQXEOgBmOSiUiIkKkh2AnCWRQwC5iAbVGcSWBWQ5AGQBqEBCdwByKFG1HEBP+rBgxpcliE2IAG9ruCFctRbKAAAAAElFTkSuQmCC"],
+  outside: ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAABUhJREFUWEftlmtMk2cUx/9vS6+09AULnYClUEBBBzpEJ6gwUMh0ywxk0S24LFGzJS464y6ZW/bBXUx0y5xZti/6xRnnZajxlqATUEcN8zJbBSYClltpaaH3m728y/syiii07/ziF5+kX/qcc/6/c57znuch8IwX8Yz18RyAdQVmLk6pzanNPsrmyO7Xd60dah2uZ2PLCiC3Nntz9dqij94qW6xiE/S3y636O70DNueg6+rNvdot0XymBJDLIc2oK9xHO9aVL4FKlbIgPlFUmKecyUYfHX1DMNud0A9a+k80tF6inXoPabdYLHA+HuAJgMSsRGVGeVrd2rdLv6FAoaIgD2nJiVGFuc4ARHctACh4FigQFnIZ+0GzFY26DhAgcPRwy+e9zYOHrD3WvkeDTQJIUifNylyW9mbpa/nff1K7CjQAm8XvdyHlgJbWh3FrEYJJwkluNMDu+vNoOdu+/cHVweOj3aP94wYTAKkQz6vO21a2uuDrHbWrEGYhTgQoIEyBb3Ai+fBtBsC0qRhBUghwCVBxE+E5IPBt/XlcPqf74m5Dxw8wwENDRCxe+rDwYG6Ven3J0nzUSLNZyAPkmW5IbpqA9GFg46mxpH5cB1gT4FiaDscKZaQStNAJZxc0f7aj80L3r7f2at+JALyyp/TcrEWzlstz5BKVhPx/ALdMQJoZ2HhyTGzfIwCVTwLoXTZY7ltc/X/1X2n6uGU1UbS18FhWhWolmS4j45MlkEnEUPESsFKijFkFnsGNOKsPcR47ZN3XGH3r7OUI88UIyEUIKsTMf3T2F1190Acc8FJB+F1+WHtttrb69otE2Z6SoGpJBlcQz4dAKoQoUQQuwUGxUIH5wmTwCE7MPozWhAEqjNs+M677TAhR4Ugsr9UL3ck7oUkAPDEfQqkAXEEck311fAaUPClEnLioEHFmL8iGB0wTWtdkIyTlwx7ywxb2wxcOocHd+8SlMyUArcLnCUDK5IzgQ5EXVRIlAzFeSmEMGF84yMDTWd/wmaYFnxZAMaxGZeP7ICgO/vhgL3zxrsg8kHEE2EDOxUQhJ8enD+uArQ32sJ8ZPtHm/LQAKcNZqGwaAzhVsxNEehg8Ie+/ChAQEtxpm5MW9FGhaQeY2+xC0B8EP54PEAR0Jx7pgcKBFXjBlIOkJD0WFh9k6JubtyFIkRgqaINhTnvMZoxm4La4EfQFQIUpeO0+WPvsPTd/0W6ONGFZWx0y9UUgMzWYv6mGiaXZpcVDpwKdS6+g+2XNUwHQgj6HD36nH6Ao0CCWztG/HzT1/dz5e9d+YuHWwiOZFarqvP5lZJonF6lpI1g09zTz9TbeWA9/QAzj7A4YczpBEAR4orHjiLVCgRDoH5PxKDN14bF6Mdxu1vZpBvf/c7jzp8gkLP+u5AxAzJGlJpD50mJ5lWYzCIrAyTd2wiucuEE5XA4kirEvItaih43f4YuYBXxBGO8aDT0Xer+8d7zrwPjGpEbNrVFvLyleseddx1cE3WmPA8QSnXafALqaeqh7xzpXDl4zMe+DKQHoMZD9ama1uirrtHp5FkKcAOsreSpx94gHBt0Qs9VxsCvTeNs4ACAYDQAkSZJJpbLS3DXZZ2nD5Bw5RLLJ9zvbSlh7bJqW3dc/pe0NrYZWAIHHfaeeFekQzVmi3kAbK8uV74lniOYJpALIUhNYadsNDqbrbT22s807NK9Hc4r5KM1fl7NFpBAXSGfGqxQvKirZEJjumC45h9x6r8mjaz9yn3lbTrdiAow7ziiYUaGqSN/FBkDfOPDZiG6kkY0tawA2wZ7G5jnAM6/Av3cbM2124kG0AAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAhxJREFUWEdjZBhgwDjA9jOMOmA0BEgKAbVg5ZlSlhJp+BLuzdX30p+ffD6L2MRN0AHFnl0zfQzi0rZwz2DQ9/3B4KingdfsebsPM+y/dIOBWIfgdQDIx2l6DWnGP1wZxAKuMvCZPSbWYwzEOgSnA2A+VwsoZZAyW8xwa0M3w7NTsWQ5ZEbtNpzRgtUByD6n1AGgIAOFBi5HYDgAZLlVsUVauJERgw67MMOrDdoMn07Jkuxz5Lja//Uxw5b9ZxkOt5zECAkUB8AsF1MXZXDklqWqA678fMvw4NgDDEfAHQCy3DBRL41fmo+BS4iLgY2HHe4IolMeFoUg34MshwF0R+B1AEgTLCTIcQS65SAziHIASCEsFMhxBDaLSQoBmGJkR8DEQCFifU+agespG8NHzR8M36R/wQMHn8VkOQCXQwIeqTKYvZFk2CB3m+GUyHOCsfPt3TeGX19+gkP12aXnKAkRaxrAZiJIc9g7HbDFTJozGBildzH8u57B8P+pG16HwCwHmfnyxiuGUxMuoGRFmjqAkOUgR2GUA6DaTlxDjAGUHQmFBK4oQLYYl89hZuMsimFlAjZHRH3RZ7D5ocCwjOciwxGOB3jTALZgR9aAszJCLpgIpjIsCkAWf3z6iWC1TLA6JhQluBx3qPlY+o11twk2TAg2SEAWwFpC+NIGzCHE+hxvGsDlqwFpkpET/6ToISoKSDGQVLWjDhgNAQCcP2swV4goFwAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAZpJREFUWEdjZBhgwDjA9jOMOmA0BEgKAbVg5ZlSlhJp+BLuzdX30p+ffD6L2MRNtANAltfUhaY56mngNXve7sMM+y/dYCDWIXgdAPNxkqstAyGL0V1FrENwOoBYHxMKapBDZtRuwxktWB1ALcthjsPnCAwHgCy3KrZICzcyYtBhFybkQaLk9399zLBl/1mGwy0nMUICxQEwy8XURRkcuWWp6oArP98yPDj2AMMRcAeALDdM1Evjl+Zj4BLiYmDjYaeKI0C+B1kOA+iOwOsAkCZKQgLdcpB5RDkApBAWCuQ4ApvFJIUATDGyI2Bi+EIEn8VkOQCfQ4hK/lBF3959Y/j15Sc4VJ9deo6SELGmAWyGYwsNYhwBsxyk9uWNVwynJlxAyYo0dQAhy0GOwigHQLWduIYYAyg7khsSyBbj8jnMbJxFMaxMICaY8anBFuzI6vFWRpQ4AmTxx6efCFbLRFXH+KIEl+8PNR9Lv7HuNsGGCVENEli7gBiHEOtzvGkAl68GtElGaWLEpZ+oKKCV5RjlAC0tGg2BQRsCAI5jGDBdQNpSAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAvFJREFUWEftl0tME1EUhg8B2gJ9Ue0wFlALgTJRwBRMlGSCxrjwkbAwLjBs3LQu3Lkr6krduHEpanRhF7pwCfEZF2MkPAoaNAUMobTYQoEOtqUtfURzxoyBou29lcSYcLdz7/2//z/nzswtgn88igrVZ6xMj96s4XH90ljQKc5GhEL2ogaQhU+faeOtbXUcig70jwpjrll3ISBUACh+4fIxBwpbalgwGfSS6an5BfCHViWQF/eHemnSIAaQxbu7OjhZODtyBHnw+DUVBDFA47n6vqvXz9uOtzTlLPXDVwLcvTZgDwwF7pH0BBFAtvuppAj+VHTT/hZlJZhK1FI5aFIgAtjoHsVH4osgZhKbAFD8aDkrQdCkQAVgaqr6rbhMIkM8fztOXIa8ABh/m73V0XmqhfuuLd3iPLvOCBFcEOHd03Fh4tFE3hORFwDj77hyxMZYjCQ99WuO570HhBtDeZtxB+D/SKD9ktXGHqiCEmUJUR8k15LgHfbC4G3X9vTAoYsttj3NLCjVSiKAWCgGvlEfDN/5sAPw9wlUmjU81910s/FsA682qkFRofhjL2Dt0+tpCM2J8PmJ2znTP30rGki6c9Ut7ynAxfgywj7QVWsl8TJ92RYIFE+EE5BJZSA4GSSqP+5NDYCLEKK4tHiTMXSO4ji2HUAuQ91JM4/uc43IQgTcz6aJ4idOILsMuQBo3FMBkKRA654KACfLEMbm3byG1UjNiAOF46tx8LzxEUcvp0jUhBsjRwgVo+bMJ2p6EASfoXBwYkWIeFeEfMcuu3zUALjBXkbbc5jf52D266R7wdzHRWHE5etdEhPUl5OCANobmL7O1lqbQVsuGZoPhuGly2OfCXwj+hPemAIVADpndCreUruLrzfpOaXi59dxLZ6ET54lwb8cdc8th500SRADoDh/sNrBGsq5CpUCZHHZDUKsp9Lw5asoDE76ictBDGCsVPGsTs0pVaU5X0SxWAq8obAQjeb+BhR8Coh+CCgm/QA33sEwH08rfgAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAABbVJREFUWEfFl2tsk1UYx/+7dL1f1nZtd+82xtYIY2ywDKRBJWJEgiTGD5j5wQ+ufDAhwRiToSZGMTGY6EfACzEUL9GYxQREEBFeQSkMBt3oYMyVdaxrt65bO3odmzmHnNd2b1c2xHi+9TznnOf3/z/Ped++OfifR062/IYmQ5umSmkla8Yu++3BwTDH1meLLUVTRgB2+Jbnmq1NzdUWcuCxo5e4y12DLnZ4pth8yMWACABI8pdee6KjNm+DpSJpQd2mCKTmIG4Mj2JkYhLnXP3QKxXY1roaJVoNzcFiBPLnTy/sSXXqQRBpACz5jufXW/LPPo6QoxyG7b1QtXj4c0iya24PGszlqCszpZ1PYp8d/mVJEGkAy1+oObBr2672VtU6qDW/QirrQWjyKUQiK6BsHKFOkPHFSQ5VxiI82VAvEEhi+98+ZvNe8B58kHoS5wGY+k2zr1oUAyuxfPsbKGk5jJud+zDieBkTW35HWesoSvIV1HLigrhEDqVRSfPUiQv52FJc4AGI+rfeeZGqdw4noQmNoiwRxXWpEsNiCYKlHqiMcayTmWgionRQEYOhrogCkLnU2GJdEACU1BtxMepD6U9PoPxaI3o2H4enoZt3kyU6fvpKGkAqBIl1djq4Rl2pq76smDZun8cruMp8CYj9zbZVHRufbbDMqUQI3otBO1wO+YSOKp/WBdLKSSD8o0G4h3xQl6r5MjAI7QSA0AxtUnJTst0S6gCxf/3rre3MzsU0D1njPu+GTCfny0DmAgMBPGOswboKs+AYArJ399e2099d5Rv0kQMQqK0V9RlvCCF60/al7auDpx8OoHHCAPO0Gt1aP9yKKYEDRL05KUdllRFQ5QscIDfl28/PcIc+PM4/rJbkwPahWrSMF6Ozoh8OvVcAwNSjRo6eeHrfsP5wnbuFH989wz8neIA1O5vaTY8ZkS8WkjPl1YpuGKS3MRheBV/MjM4+B/yVM7QHiPr4dAIrlpWBNXKmXgr7wuj93sU5DzmpCzxA4ysN7cUrTRArxIJ9THmuZT9ySk9g1rUTc3c24+Phk+itC1GATA25UDOTtdz7F6gLiwIgdTfEZFg9Ow7zXBhXcvW4ERHj7HUn4tWi/x6AKUntgd9yB+C55EFhpfbfAxRWKa2WHfV7l2+ttSqKFCiQF2TsBeKEOpCPW6IAbvjuYG52DvoaPaQaCS1BvkSEhfqIiUjcTWDIMYQ/9nX9UwL2MCJ9oC5V0eRSjVQAQTbHQjHcS96Dv8/Pq2cPJeTkYKE+YgCRiQh1zvFJ98IAZDGByBPlpfXRTHyGJieDAMj1CmjNhfT3yNUR6sBDA7AyVD9dZSXqs43waBjJ2AwURXJaLjKik1FEAhGoSlTQmrUZS0gc9N8cQ+83LvvA0ZsfTHsTLsEfElaGbABEvVgpASlX6mDzumqtoISsfF6nl7effxuyQxbjQib1bD8BSNxNQlejpW/I1BKy8jmP9Np7jlyj6gUAZIJBFK3UW5UmJVVCBklMbI5OxujBJMn8mPuUx55bkFNZu2WZdb47DJJ777yt74f+9JfRfLsJhMSgsFRtKmsjILTLT3nsfmeA/y7IFAsPBTiRRKxv2b12b8WGcrovdRARf350yeY+NZQdgGyqMKja1lorOwxmNf0uuH3Vx13s8uwZC8a4bDGytrip2Ko2KyzGZkObplpl9XWN2Sf/muJiU3GMXx/lmP0ZS8CI19QaDmxcVd6uVcno1LA/hBNdbtuAd+pgthjbnwqZCj/fFcGHCdloUEusdeU6a02JxiIuuP92vBtNoMc9xo2MT7uyxW6Ph+zEpVTIVPisACS5dUVph0krs8glBWDJ2SYCEU/OIJGchVJWALn0/jOAAZJY/52gADIVngGyfWkOFBVKrCa1wiKWiOaDpv2ORJLIywUyrSOxeDIJmViUFmfzvnCUm56+fwWz9kBWgkcY/BvVL1ZOoZORtAAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAA2NJREFUWEfFl11IFFEUx4/0sKKlreXmUmuWrgmJSaiJlWmW1EtWUj2EDwWt9BYoFCIVEdaDgq8q5EMfEFFkL0VpmmX4RdRiJK6muIS260cruShkxrnjmWZnZ+6dzaz7cpf53znnd/7nzp3ZMPjPIyyU/MnFiXW0fuDhUKnyXp7Gy2EIgIJXXj7hoGDXrz2oVwbW0tSQWiBCAExOwfPTUuQYrc5+9vvWi9dw9uBe0NIQUgTBBaDkyuDqKhBk+KuXQWhpIgguQF717sXbZeeE26SkpgH01qHWVt6hm0dXUFffOusOAsmPtLFr5MKWnAR5jVLjuaALoKwek/fNTwYBpJrWASXCSrPOZMpr1JqeC0IAveSUiRKpAVBXaiEBoP05ZdmO/WkpmpWrrcBEL5394J+chQRFGwgCtbc1nZpPhKYDaL/STuEuXFrQ3dgT2Ibnh5jSV/gMUNNyYUUBDldfYgBPy2/+W4DUpcoLtt5lAC2fT4NnwAvlV0qCCl4RB6jyvKo4BtBWMc7m/BtxxgFSi7ZDREyE0faDf8oPfU0f2R6wOdPZfYXfvGx+/DMSPJ88UFN51TiAvSAJzPFmXYCjo3YpeLyLzdOj0+BqGQzYhOTEvZMXmRbSJhQBVL3LZYkrdrbrApATzrWtfw+AKs+ObWKJO71FbG6E7iAHyD5yx7AD1l1WR9aF9DpbhnTWK/cCVb7qwHGmLTQ/YnPxRAOYN8eAZVus3DbcFzjcvW7orn1fOtY1FvANgRr3KMY24DCtNskQWRNWdu3YwjCb7/g2SA50NAf0H5PPf59nml7/DQMQhFwaANSOSKfc+fVSKzAJPjk0KPkfA1AbLCkWZV7595456dX7JnwEPP0eMK0Jh+iNUUFrUdOzn+sAivhOoDZoUixdxOr11vHsFwKIXMAAy6leCIALCAJ/K9uBiXH4vsww67U0nvXkqPCrmCBwxkeTbsTgyrZoaVqPnbqVhgDwpgy7pS7zSLL8v6DnyUB9r8vDIHgab+8YagEFOJVrX0xLkt5uOJyD43C/3cUK4GnLBsDqMMi+HTZHTNTvt+PUjB9efXCzk42nkUt6INwWYHIMjjcrk1MwhMDhn/sBmyyBZwBpCMmD4AIkWqMd5mjxN8G0zw9661AbGvMFvQNCegpEfVyO/gsKGtEwuZ/fegAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAMRJREFUWEdjZBhgwDjA9jOMOmA0BEZDYDQERkOA7BBw6LH+f6DkKNn6YVUA2QaAHAAzhBKHEO0AdB+D+GaJpgy5QgYMsb2zGch1BEkOAPkYZhHMASCxU/NPo4iT4hiSHLC4OBXsW5hDkB3RJTyBEcSHqSHWEUQ7AGQpyAJVZxUGQTlBuK9hYrf33mEARQl6iBBqb5DkAGRHgCxEjg6Qw0AAJI4cVTRxAHrqpyRHkBwChHxEqvyoA0ZDYDQERkNgNAQGPAQAfJ9bIYHECK4AAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAV9JREFUWEftlbFuwjAQhp1HAHYm2BkglaASRTwHEgyMSEhQRgbGtpEqMTKA1OeoyAJDWdjpVObCI7j6gy5yIkp8DlIWZ4ud3P/df3e2IzJ+nIz1hQWwDlgHjB14emtIf7wx/p/G3zgAAChIGhBtgHjGeP8Y9QOGjrcQphAsAIiREADcXi0A+FruIuscGBYAMka2BKJCvBTeHXKF44g2AEQhUG6XxLTSCkGwDifgAgDnp33EkaS7hgWAYE3vUT50q2FcCFMpzj9ncfj8Dh1KEsc+G+AoVxIWq6K5Yu7SC6ud8Ee80dQGoLGDzbP9OsgU5VAfrHEakOUANRjVGOIqBFygEnAgGA7Updtzwwab/A7lIF+JNCMyoknRhdAGoClQz4FrB9GlVFL4461WbK2PrnXzfwdRHDRpEowBSCjtfZAKgMTT3Iz3AXitS/9Zr+bxktwFIKnOt/YtgHXAOpC5A399j7Yh/gCD+QAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAo5JREFUWEdjZBhgwDjA9jOMOmA0BEZDYHiGgKtOcIyerLnt7itrllx6fOowvrKGJiFQ7Nk108cgLq1nW0n61otLZtHEAWJGYjG/339/+P7+Z7gPYT539X1qq2v8TnP3ZpnDl88KXscXEmSHgFqw8kxucS7Nry+/XX997tUSkENgPlcLKGWQMlvMcGtDN8OzU7EM+EKCaAeg+xjkAN0Y7TRTOTmGCztvHN45+2S17B9NBlkhNc1QX9kYS2Mh21Vbniw5cebt4StPTh5++Pb2dWxRQbQDYD5+sP1BNci3IL5VsUWagbYiw/Wjdxg2NR5Mf37y+SyQQ3Msmqts+f01qZoGQBaGJtmk3b349PC5s/ev//zw46G8vbyHdoimLchn+6sOpL979PlbVI5DlRiruua1dW+XHD60uw2Xz2GhQTAEop0dYmx11W033734kNeSx4PfUMT2K8d/hkeHHx9+ePDhDpAjVD2Vbe/vf3iYnZ9dxN5TT/P+lafwECFU3RN0wIyC9Jkp3u5pGRNmpK+9dvy6ZqRGq5qPqu2nZ58YjnefTf/x6gtYTNJU0lZAhp/h948/DK9vvmK4MPsaOErIdgDM57Zub2w19T5rHtolfPjGJb7rpwWf2T6T/q759/dfhssLboAtAUWPsqdiGhs3K8ODvY+XvLr89vDnR28Pf3n+C2vCQ3YUzhCA+ZxJcwYDo/Quhn/XMxj+P3VjqNi4bMnS00fBeR9miaAiry2HGI8mshghnxNMA9Z6WraasjKaMcHCMbYW/LbL1r5ZcvDEp8MHr9w8fPvhQ4I+o9gBMAOQ08CcrbsIximxFhMMAZgCWEhQ2+dEO4BUH5GqnmA2JNVAUtWPOmA0BEZDYMBDAAAb/UEwWGMUjAAAAABJRU5ErkJggg=="],
+  dvar: ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAIRJREFUWEdjPNJg/p9hAAHjqANGQ2A0BIgJgYOP2DAyqr3cL6pkXrzZEGYxNsvwyZHistFyYDQERkNgNARGQ2A0BEZDgOwQQG8jkNs+IMsBIMvRLcQmRky7gCwHTN73jiHXSQjFfGxiNHMAyGCQhcgA3UHEWA5SQ1YIEGs4MepGHTAaAgCTZWphDhwZSgAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAIVJREFUWEdjPNJg/p9hAAHjqANGQ2A0BNBD4OAjNoxMaS/3i+yMim4eulko2RCkGJtluMSJcRVJDpi87x1DrpMQhrm4xIlxACE1GAURyDJ0gM1RhAwmVn60JBwNgaEZAtQsrMgKgQF3ALF5nBh1ZIUAMQYTq2bUAaMhMBoCoyEwGgKjIQAAuu1tYQOec/UAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAHJJREFUWEdjPNJg/p9hAAHjqANGQ2DYhcDBR2xY85S93C+s4lTPBQPuAFKLFJwhgM0nuIKRVEuR1Q9eB1DiK1L0Uj0RkmI5SO2oA0ZDYDQERkNg6IYAqdUurhKS7BAYcAeQWuZTPQRGHTAaAqMhQK0QAACofGFh17y5SQAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAHNJREFUWEdjPNJg/p9hAAHjqANGQ2A0BIZNCBx8xIa1NLGX+4W3lKFaOTDgDiC3MKVaCIw6YDQERkOAaiFAboFCsQNgFuMqOpEdRqh4JcUxowXRaAiQHQK4cgsoAZKSSIeuA0jJavjUkh0Cow4YDQFqhQAA6jxkYXGlm6wAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAIJJREFUWEdjPNJg/p9hAAHjqANGQ2A0BEZDYDQEBn0IHHzEhlFT2Mv9olrtgbUuQLYUm2WE5Elx3WhlNBoCoyEwGgLDLwTQi25CxTZVQwBkObqF2MSQi2qqOmDyvncMuU5CKFUBNjGaOQBkMMhCZIDuIPSKiqohQEotCFM76oDREAAAWkVqYXsNeV4AAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAH9JREFUWEdjPNJg/p9hAAHjqANGQ2A0BEgJgYOP2DAyrL3cL4oyMdHZEGQ5NstwiRPrKqIdMHnfO4ZcJyEMc3GJU90BIANBlqEDbI4i1nKQOqJDgBRDSVE76oDREBgNgdEQGA2B0RAgGAKUVreEKiaCDiBkAKXyow4YDYHREAAAbBxkYUDXVJMAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAE9JREFUWEdjPNJg/p9hAAHjqANGQ2A0BEZDYNCFwMFHbBjlor3cL5qVlRgl4YA7gGZexWHwaF0wGgKjITAaAqMhMBoCoyEwGgKjITDgIQAAwvVVYfFA9ggAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAJJJREFUWEdjPNJg/p9hAAHjqANGQ2DYhsDBR2wYecte7heGGM1ywYA7gNiiBSMEiHU5sRYQUofiAJDl2OIJlzghw4mRR3HA5H3vGHKdhDD04RInxgJCajCiAGQZOsDmKEIGEytPs1ww6oDREBgNgdEQoGkIULPCIqskHHAHEBu8xKgjKwSIMZhYNaMOGA2B0RAAAJxGbWFf0X8CAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAIdJREFUWEdjPNJg/p9hAAHjqANGQ4DSEDj4iA0jCdvL/SI6WVOcCAfcAUR7FYdCikNg1AGjITAaAqMhMBoCoyFAtxBAr3ZJqfPxOZLo2nDAHUBuUBNyONEhQI4DQJajRxW6GE0dMHnfO4ZcJyEUt6OL0dQBIJtBFiIDdAfR3AGEom7UAaMhAAAIC21hcNQiSgAAAABJRU5ErkJggg=="],
+  droad: ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAATpJREFUWEftVjEOwjAMTBEw8QYe0L1dmZh5Az9gYuIvvIGZibXd+wB2PgASoENycdOUJnHVVKieGseNz87ZcbS/7V4qoESDBpAdc5VukzI/WEO4jjZNtrDT9TzZ2CszoB+OdZI9VJ7Oyn+whkCnAzPZwk7XcwDYqwDgxvjexJE6FV+KYA2BTgdmsoWdrucAsFfhAEUNI3LWxE8TMB8u10hIINoA+Dgz/WPMQF/OAWgEMCwO4E6CkjA4gL6jr1RBCOdjGXZ6BZfrXK2Wd6sODVuS2mvo04Zx4Dl+qnUxaQQAcOQYtjUAkhI8LKaf+YBmCjocgMgZ/+azhLgTUvQ2U1Lra+iaBXLeNKbZEEL0Gv6K3sa5uAoGAyD4FXQCwOctCE5CRC7lgbgT/g8A1yZEdd5ZBuhAFzJKncPnG63xbt9e7x2MAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAQtJREFUWEdjLHtb8J9hAAHjoHTAqfmn4WFilmgKZsPEYHz0QEPXA+Kj6wXpQRdjdOix/o9sKEij6anfcPNPm7GC2TAxGB/dAdj0wNTgkgOJM5aGmf1HNhQk6K/FCDd/4zVIEoGJwfjoDkDXAzITZjE282BmMh5pMP+PbCiyYkrSJshMYswCO4ASiyjVO+qA0RAYDYHREBj8IXDwERtKYWcv94vSwg9FPzgEYJagGw4S3631D0VDy5c/1HVAa5Ltf5glrteY4IbDxNDrf1B1jawOn2tgHqrhYUHRAxIHiYEASnsAW0MElwXIapHVoLctkBsh2Bo2g7NJRtVIJmDYaAiMhsBoCIyGwGgIAADFQLQniChj1QAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAXdJREFUWEdjLHtb8J9hAAHjoHLAqfmnwWFhlmiKEiYwcWxyIDFC8jDDQOrQzWZ06LGGR4Hpqd9gtafNWFEcABOHySEbAjIUmzy6ZTB1ILOR9TOWhpnBHeCvxQi2eOM11GQBE4fJITsQZDk2eZA4ujp0y0HmMR5pMCc5ESI7ENlyWLCB5EHi6OpqeFgwo4AcB5CbaUAOwoiCEeEAmM+x5SKy0sCQjYLRRDhycwFyCYpRF9CjHMAW9LCcRLdsiMsRYAccfMSGkbXt5X7hze4wPYTUIRuCMxGCDNut9Q+u1vUaE1YHITsUpr7lyx+iyyWsDgC1iLDV3eimghyF7EhYYgLppcQRRDfJsLVmYK0hkOOIiQqcIUB0GGJRCGuOoTdMsJlJEwcQGwo4cwE1WsWgUMAXDXjLAUodAIsCQumAZiFArANwFcdE5wJcCZUUB2BzBFUcACu4yMmKVHMAMZbTNASIcQBNygFCWZBgZURpNiS2IELuNSF3TgCCGVxwkVSd/QAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAPxJREFUWEfNl70NwjAUhG0JpWKStChZIzNkAyoqNmAIBqGiDVvQp0iNBOghGTkiErp3JzmuosTyfb73Yycexv0rZGM430IzPEJXx/z14vP1XoVL/fx8a/vm7/ylCZEBsAUThAQA2X2+m+N2wzvgFTeQ4gAWhum043PA64IEwCsuC4Et5IWQ5AADwJTiuvqAxwVm96Y3cwDNAVZ8BoCKp6JnIb4OeAHY84ACkJ+GqAus/VQSKsTdACpxqgoMIg27FRW5kMiTEO2EilC4zwKF+E8SFncA7QNsF6SqQCG+LgA0/nIHUlNB8kBRCe4ylN8HGAdkP6eI/fIcQMVVAG+Ce2xwUGAmVQAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAADJJREFUWEft0EERAAAEAEEae2ktAzF89hLcbPbUxmNpgAABAgQIECBAgAABAgQIEPgWOLPCWmHCTBWHAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAPhJREFUWEdjLHtb8J+BAnBq/mmwbtdrTAz2cr8ImrTx2n+G02asDGaJpmC1jNRwALmW09UB6D6HBRXdQoAmDgDFPyXBT7UoMD31m8Ffi5HkBEg1BxAbCiALBzQXUN0BpKQBbJbTNQpokgtAPoCFAoiNrySkmQOQHTEgDiA2BGiSBkixHFZIUDUbwmpCkOEtX/4MTEFEbBqgSRQge5m/9CzB9gC2nEBxbQhzBDEOoHpJSEo5QPNESGyFRPVcAGrbEVsnDGgaGP5FMTlNcqpUx4OiICI2EdKkHBg0IUBMZUT1ECC1X0h1B8CCH0QT0zegWUFETCIctAURAFbEd3DwtBYkAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAWdJREFUWEfdVzsOwjAMdZHgGByAFcHAwsTMGbgBEydg4wCMnIGZiRV2DsCOBFIXPgL0KhmZ4qI6jlREliiJGz8/v8RNMjmMH0REm8WWOpsrDVsJhqXaet+gVetO3VGnlL1mlDCAqkC4ADADAB/KwgtA5SkIBYDoj+mZknkvSAcuBuDRK8QoGgjNPwJ4A2A9CVFFKBNo0UPUFFgZqFwD/wXAknepl6ga8IA4zdpvFxH2KnM8XfcAe9RY0ABgLl83XPeAlgqeQ2nfdusvh3A+2NWy8i3bB4CQoyiZsBaEaAwUOUZ60PrNi2oSRQPWqAtTEHoK/gcAC3Ca3jxBmb79LQ0wA+itv+imsIXxbzFQ+SmQIlzusgdT1vBawlh7NeXtrKkovAn5Hmc9YJzXBZzn7SRICY4DQS/nVQ1gU1lKubJxijhKzQ4g5bpkhNckaJWBb3WcSyo21uy+rZcqx9Yceu3Vcuzd1PL9E/yQdedtDuDyAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAP9JREFUWEdjLHtb8J9hAAHjqANGQ2A0BEZDYDQEBkUInJp/msEs0RSjRsAmji4G4oMAsn5c5mGrchgdeqzBlRExDoBZRkzdhc08dH0g88AOcL3GxLBb6x8x5jKA1BIDiDWPsTXJlqTq2F7uF4b9Bx+xwcVg8shiuBwMUst4pMGcJAcQ43tS1Iw6YDQERkNgNASGRghsvPafwV+LkZQCDqdakFkwADITHALogjAFMPHTZqwMpqd+ozgCWQ+ybTCHwuSRHQ4SA5kFAyAzGUvDzP6jC8IUIIuDxEAacMkhGwpiw/Si60FvN2C0B5DrfJhiWAMDmxy2Oh65fUFIz2jnFAC2wrIL3LdbhQAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAYlJREFUWEftVztOAzEQtRGk4gw5QPpsighBQ52OHk5AA1WKFKHjDpyBOhUSVdLnAOnTUQHC6EUaaTJrr8e7a9zgZqXdt2/efDxj28f9vTMd1/plY663J+Zy+Blket06s6nOTHU7PsLYrgLIOFibBOC7T0QvAkAeiwC5LUV0FgBiTQqyCIDh8frrwD0b2WglZUuBNvy+OugtBcuP73IRgGWNgCwRSCnA4gJ6L0J4r+0B2Tthmy4I8fbqeepkf46WMwOk1IA3BRAAvlQRKeHnDtVa8dPdhVuNfo4EgDwmKMXzRgHvi8khAvPz01rkSQR5KwEpHTA4DUkAAG+7QTD9VGQcEys8SeatAS5A/tDFWMiTWg00CUjZDRpscgQ0pFpMsBH9VQT+Bai2oTafbXFFi7B4BLIUIUhpxU7FhJW3I4ttyIl4fkGKb/TkxsgjeofjOYmQwjgWOC7CPtxUDi98i8D05MakJ/yOwPmkQRpsNOgaDyQ0luV4Do1rSQ7BsdHey72g7bbEf8UF/AKoRmZwSL3PPwAAAABJRU5ErkJggg=="],
+  dsq: ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAOBJREFUWEftlr0RwjAMhe2CZeiTNZiBDahYhxlYI+nZggko4L7CRlEE3OU4S4VVRT+2nuWnWPl8Pz2To+TQAKbLnMbjUOuDjkhbcVqxxGm7LDa+WgG9OfowPdI87uoadASbBmbFEqftEgC+BQAZzPdhn9P19qYIOoJNA7NiidN2CQDfggPl1ASVZJ/4aQHbwuUVCQuIXwC2JLPWmBVolRxAHUAsDnAnriR0B9D69Isu8Eje2zDWFXQOyMmmzAL/evG+7RPrV+zBg9VI1nIWiNWGHg9Rr0CsCni0YLzn2KMTXhmrHzJdF9OjAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAK5JREFUWEdjLHtb8J9hAAHjoHTAqfmn4WFilmgKZsPEYHz0QEPXA+Kj6wXpQRdjdOix/o9sKEij6anfcPNPm7GC2TAxGB/dAdj0wNTgkgOJM5aGmf1HNhQk6K/FCDd/4zVIEoGJwfjoDkDXAzITZjE282BmMh5pMP+PbCiyYkrSJshMYswCO4ASiyjVO+qA0RAYDYHREBgNgdEQGA2B0RAYDYHREBgNgdEQGPAQAAC0LYojG1LZJwAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAOtJREFUWEdjLHtb8J9hAAHjoHLAqfmnwWFhlmiKEiYwcWxyIDFC8jDDQOrQzWZ06LGGR4Hpqd9gtafNWFEcABOHySEbAjIUmzy6ZTB1ILOR9TOWhpnBHeCvxQi2eOM11GQBE4fJITsQZDk2eZA4ujp0y0HmMR5pMCc5ESI7ENlyWLCB5EHi6OpqeFgwo4AcB5CbaUAOwoiCEeEAmM+x5SKy0sCQjYLRRDhycwFyCYpRF9CjHMAW9LCcRLdsiMsRdHMArmgYWQ7AFgojKwQGtCAa0FwwWg4gtxUHtEk24Nlw1AEDWg4MisoImyMAAxz9YXnC7YQAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAIJJREFUWEdjLHtb8J8BCZyaf5rB9NRvBn8tRmRhmrEZB5UD6O17ULDCQ2AgLB9cDgC5ZiBCYfBEwYCHwKBwwEA4YrQgGjy5YCDKgNGSECUEBiILDi4HDHgiHBRRMBCOGFxF8YCHwEAkxNG6ACURDmgUwPpe9HbEaDYcPGmA3nEPS3MAKjTvYS5/0dQAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAADNJREFUWEft0EERAAAEAEFSqSecXsTw2UtwszldG4+lAQIECBAgQIAAAQIECBAgQOBb4ABfzU9hbfMUjwAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAHFJREFUWEdjPNJg/p+BjmDjtf8Mp81YGcwSTcG2MtLTAeiW09UB2CwfdQBdQwBk2YCmAVhGG9BcgC0URrMh3UJgtBwYzYaDIgQGvCQccAcMeEk46oABTQOjRfFoQTQommQDmgsGRQgMeEk4oFEwaAsiAFuW2mGaKoaMAAAAAElFTkSuQmCC","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAOdJREFUWEdjLHtb8J+BgYHh1PzTDKanfjP4azGCuHQDjDAHDJQjBo8DBjwKRh0wKBLhQDgCJRfAMj890wOGA+hpOcjDg6ccGIj4RwkBegc9LL2NRsHgygWj5cBA5ITRXIA1F7R8+TNCG6Ww+gBE06uJPpoIcSbCjdfAHSYwAPWWQHxsvSZ0daSmXpx1wWkzVrhZoPQA4qOnC5Dl6OqQHYnsOJhHQDSyONY0ADLULNEU7gBQCQniw0pKmAQ2dSBHIssjhwhMDtnRWEMA2XL0IAU5AgawqcMnD5ND1oe1VUxqPFKifsAdAADgiRqKr29mPAAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAK9JREFUWEdjPNJg/p9hAAHjqANGQ2A0BEZDYDQERkNgNARGQ2A0BEZDYDQERkNgSITAxmv/Gfy1GKnSfwKZBQMgM8E9I3RBmAKY+GkzVgbTU79RHIGsB9llMIfC5JEdDhIDmQUDIDMZS8PM/qMLwhQgi4PEQBpwySEbCmLD9KLrMUs0hZtxav5pBkaHHmtwmMAkQIIwgCwGYmOTQ48XmBp85iHrYSx7WzCwveOBdgAAPu6Jez06BhoAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAN5JREFUWEdjPNJg/p+BDmDjtf8Mp81YGcwSTVFsY6SXA0C2YnMEXR2AzREjywGjUTAaAgOeCwY0Cga8JBxwB4wWxbAqED0q6FoXDGguGE0DAx4CA14OjDpgwNPAqANokghBhsKAvxYj3v4VTC167whcFyAbhGwKyFCQHIxGtgzmI5iY6anfYHWwuMalFqQO2RGMpWFm/0EC2ABMMYxGtgzdJ6fmn2YAqQMBZPPQLQSpAwFYH5HRocf6P3qHEWYRSDFIDkaji6M7Gt1wkDy6XnQ9jGVvC+jSO8aVQAbcAQB+SQdwDnHYZwAAAABJRU5ErkJggg=="],
+  fence: ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAMlJREFUWEdjZICCJnPz/zA2iK47eZIRmU8rNiOyxQXlWmB7JnReg9tHS4eA7AY7AGYxui9BDhkZDnDyZGDQ04MEPwxcunSNYd922qYFeBSAHIANjDoAFAK0BuBcgC8KcMlRw2EgDxJ0AK4sSg0HgLI5QQcMeAjgc8CZqy8pCohPj8QJhwCfHGWW4HMhUQ6gyItEaCaYBuhSF4yWhKMhgC8EiEjIFCkhmAsGvCQctHUBpcUwKN6IKglHi+LRong0BEZGCOArzGkdAgAOkuYS9GD7hwAAAABJRU5ErkJggg==","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAALVJREFUWEdjZGBgYGgyN/8PomGg7uRJRmQ+LdmMMMsLyrXA9kzovEZXhzB+WpeI4nuY7SCH0CMkBt4BRxrM/+vpQYIfBi5dusawbzsDfUIA5ABsiWzUAaAQoAdgxBcFTp60dwJeB8DKBlo6Y3CHAJ/cS6p53kRbHKtZeEOAmg7A5RO8DqCa9/EYhNcBdKkLRkvC0RDAFwIDngtG6wJqloSjRTFZdcFoUTwaAiMjBNC75vTupgMA5i6wR8w8G08AAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAHlJREFUWEdjZICCJnPz/zA2iK47eZIRmU8rNiOyxQXlWmB7JnReg9tHa4eAHQCzGN2XIIeMDAc4eTIw6OlBgh8GLl26xrBvO+3TAjgKQA7ABkYdMBoCoyEwGgKjITAaAqMhMBoCoyEwGgKjITAaAiMnBPB1vWndOQUA6gzCIXiI9XEAAAAASUVORK5CYII=","data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsSAAALEgHS3X78AAAAAXNSR0IArs4c6QAAAJFJREFUWEdjZICCJnPz/zA2iK47eZIRmU8rNiOyxQXlWmB7JnReg9tHa4eAHQCzGN2XIIeMDAc4eTIw6OlBgh8GLl26xrBvO+3TAjgKQA7ABkaeA85eeQkOCGMdcTBN9xAYUAfALIelBVAo0DUERh0wGgKjITAaAqMhMBoCoyEwGgKjITAaAgMaAvi63rTunAIAQPUKMIWMCQEAAAAASUVORK5CYII="],
+};
+</script>
+<script>
+// ===================== SPRITE LOADER =====================
+const IMGS = {};
+let imgsLoaded = 0, imgsTotal = 0;
+
+function loadImgs(key, urls) {
+  IMGS[key] = [];
+  for (const url of urls) {
+    imgsTotal++;
+    const img = new Image();
+    img.onload = () => imgsLoaded++;
+    img.src = url;
+    IMGS[key].push(img);
+  }
+}
+
+for (const [k, v] of Object.entries(RAW_SPRITES)) loadImgs(k, v);
+
+// ===================== CONSTANTS =====================
 const TOP = document.getElementById('top-screen');
 const BOT = document.getElementById('bottom-screen');
 const tCtx = TOP.getContext('2d');
 const bCtx = BOT.getContext('2d');
 
-// ======================== CONSTANTS ========================
-const TILE = 32;
-const MAP_W = 24;
-const MAP_H = 20;
-const VIEW_W = 16;
-const VIEW_H = 8;
+const TILE = 32, MAP_W = 24, MAP_H = 18, VIEW_W = 16, VIEW_H = 8;
 
-// Tile types
 const T = {
-  GRASS: 0,
-  DIRT: 1,
-  TILLED: 2,
-  WATER: 3,
-  TREE: 4,
-  ROCK: 5,
-  TALL_GRASS: 6,
-  PATH: 7,
-  FENCE: 8,
-  HOUSE: 9,
-  CROP_SPROUT: 10,
-  CROP_MID: 11,
-  CROP_READY: 12,
-  FLOWER: 13,
-  TILLED_WET: 14,
+  GRASS:0, DIRT:1, TILLED:2, WATER:3, TREE:4, ROCK:5,
+  TALL_GRASS:6, PATH:7, FENCE:8, HOUSE:9,
+  CROP_SPROUT:10, CROP_MID:11, CROP_READY:12, FLOWER:13, TILLED_WET:14,
 };
 
-// Colors
-const TC = {
-  [T.GRASS]:      '#4a7c4e',
-  [T.DIRT]:       '#8B6343',
-  [T.TILLED]:     '#5a3a1a',
-  [T.WATER]:      '#1a6fbf',
-  [T.TREE]:       '#2d5a1b',
-  [T.ROCK]:       '#888',
-  [T.TALL_GRASS]: '#3a6e40',
-  [T.PATH]:       '#b8956a',
-  [T.FENCE]:      '#8B6343',
-  [T.HOUSE]:      '#c0392b',
-  [T.CROP_SPROUT]:'#5a3a1a',
-  [T.CROP_MID]:   '#5a3a1a',
-  [T.CROP_READY]: '#5a3a1a',
-  [T.FLOWER]:     '#4a7c4e',
-  [T.TILLED_WET]: '#3a2010',
-};
+// Per-tile variant seed (stable randomness)
+function tileHash(x, y) { return ((x * 1234567 + y * 89101112) >>> 0) % 9; }
 
-// ======================== MAP GENERATION ========================
+// ===================== MAP =====================
 function createMap() {
   const map = [];
   for (let y = 0; y < MAP_H; y++) {
     map[y] = [];
-    for (let x = 0; x < MAP_W; x++) {
-      map[y][x] = { type: T.GRASS, crop: null, walkable: true };
-    }
+    for (let x = 0; x < MAP_W; x++) map[y][x] = { type: T.GRASS, crop: null, walkable: true };
   }
-
-  // Farm area (tilled-able)
-  for (let y = 2; y < 8; y++)
-    for (let x = 1; x < 9; x++)
-      map[y][x].type = T.DIRT;
-
-  // Water source
-  for (let y = 2; y < 5; y++)
-    for (let x = 10; x < 12; x++) {
-      map[y][x].type = T.WATER;
-      map[y][x].walkable = false;
-    }
-
+  // Farm area
+  for (let y = 2; y < 8; y++) for (let x = 1; x < 9; x++) map[y][x].type = T.DIRT;
+  // Water
+  for (let y = 2; y < 5; y++) for (let x = 10; x < 12; x++) { map[y][x].type = T.WATER; map[y][x].walkable = false; }
   // House
-  for (let y = 1; y < 3; y++)
-    for (let x = 14; x < 18; x++) {
-      map[y][x].type = T.HOUSE;
-      map[y][x].walkable = false;
-    }
-
-  // Path
+  for (let y = 1; y < 3; y++) for (let x = 14; x < 18; x++) { map[y][x].type = T.HOUSE; map[y][x].walkable = false; }
+  // Path row
   for (let x = 0; x < MAP_W; x++) map[9][x].type = T.PATH;
   for (let y = 0; y < MAP_H; y++) map[y][0].type = T.PATH;
-
-  // Trees border
-  for (let y = 10; y < MAP_H; y++)
-    for (let x = 0; x < MAP_W; x++) {
-      if (Math.random() < 0.15) {
-        map[y][x].type = T.TREE;
-        map[y][x].walkable = false;
-      } else if (Math.random() < 0.35) {
-        map[y][x].type = T.TALL_GRASS;
-      } else {
-        map[y][x].type = T.GRASS;
-      }
-    }
-
+  // Wilderness with tall grass and trees
+  for (let y = 10; y < MAP_H; y++) for (let x = 1; x < MAP_W; x++) {
+    const r = Math.random();
+    if (r < 0.15) { map[y][x].type = T.TREE; map[y][x].walkable = false; }
+    else if (r < 0.4) map[y][x].type = T.TALL_GRASS;
+    else map[y][x].type = T.GRASS;
+  }
   // Rocks
-  const rockPos = [[11,4],[12,6],[15,12],[18,15],[20,11]];
-  rockPos.forEach(([rx,ry]) => {
-    if (ry < MAP_H && rx < MAP_W) {
-      map[ry][rx].type = T.ROCK;
-      map[ry][rx].walkable = false;
-    }
+  [[11,4],[13,6],[15,12],[18,15],[20,11]].forEach(([rx,ry]) => {
+    if (ry < MAP_H && rx < MAP_W) { map[ry][rx].type = T.ROCK; map[ry][rx].walkable = false; }
   });
-
-  // Flowers scattered
-  [[3,13],[7,16],[10,14],[14,18],[20,13]].forEach(([fx,fy]) => {
-    if (fy < MAP_H && fx < MAP_W && map[fy][fx].walkable)
-      map[fy][fx].type = T.FLOWER;
+  // Flowers
+  [[3,13],[7,16],[10,14],[14,15],[20,13],[5,12],[17,11]].forEach(([fx,fy]) => {
+    if (fy < MAP_H && fx < MAP_W && map[fy][fx].walkable) map[fy][fx].type = T.FLOWER;
   });
-
+  // Fence around farm
+  for (let x = 0; x < 11; x++) { map[8][x].type = T.FENCE; map[8][x].walkable = true; }
   return map;
 }
 
-// ======================== GAME STATE ========================
+// ===================== CROPS / MONSTERS =====================
 const CROPS = {
-  carrot: { name: 'Cenoura', emoji: '🥕', stages: 3, growTime: 3, color: '#ff6600', seedColor: '#a0522d' },
-  tomato: { name: 'Tomate',  emoji: '🍅', stages: 3, growTime: 4, color: '#cc2200', seedColor: '#8B6343' },
-  corn:   { name: 'Milho',   emoji: '🌽', stages: 3, growTime: 5, color: '#FFD700', seedColor: '#8B6343' },
+  carrot: { name:'Cenoura', emoji:'🥕', growTime:3, color:'#ff6600' },
+  tomato: { name:'Tomate',  emoji:'🍅', growTime:4, color:'#cc2200' },
+  corn:   { name:'Milho',   emoji:'🌽', growTime:5, color:'#FFD700' },
 };
-
 const MONSTERS = [
-  { name: 'Plantinha', type: 'planta', hp: 20, maxHp: 20, atk: 6,  def: 3, xp: 15, color: '#22aa44', emoji: '🌱', moves: ['Golpe Folha', 'Veneno'], rarity: 0.4 },
-  { name: 'Rochedão', type: 'pedra',  hp: 30, maxHp: 30, atk: 8,  def: 6, xp: 20, color: '#888888', emoji: '🪨', moves: ['Arremesso', 'Defesa Dura'], rarity: 0.3 },
-  { name: 'Aquafim',  type: 'água',   hp: 25, maxHp: 25, atk: 10, def: 2, xp: 25, color: '#2288ff', emoji: '💧', moves: ['Jato D\'Água', 'Espirro'], rarity: 0.2 },
-  { name: 'Flamix',   type: 'fogo',   hp: 22, maxHp: 22, atk: 12, def: 2, xp: 30, color: '#ff4400', emoji: '🔥', moves: ['Brasa', 'Chama'], rarity: 0.08 },
-  { name: 'Sombrix',  type: 'sombra', hp: 18, maxHp: 18, atk: 14, def: 1, xp: 40, color: '#6600aa', emoji: '👁️', moves: ['Olhar Sombrio', 'Noite Eterna'], rarity: 0.02 },
+  { name:'Plantinha', hp:20, maxHp:20, atk:6,  def:3, xp:15, color:'#22aa44', emoji:'🌱', moves:['Golpe Folha','Veneno'],      rarity:0.4  },
+  { name:'Rochedão',  hp:30, maxHp:30, atk:8,  def:6, xp:20, color:'#888',    emoji:'🪨', moves:['Arremesso','Defesa Dura'],  rarity:0.3  },
+  { name:'Aquafim',   hp:25, maxHp:25, atk:10, def:2, xp:25, color:'#2288ff', emoji:'💧', moves:['Jato D\'Água','Espirro'],  rarity:0.2  },
+  { name:'Flamix',    hp:22, maxHp:22, atk:12, def:2, xp:30, color:'#ff4400', emoji:'🔥', moves:['Brasa','Chama'],            rarity:0.08 },
+  { name:'Sombrix',   hp:18, maxHp:18, atk:14, def:1, xp:40, color:'#6600aa', emoji:'👁️', moves:['Olhar Sombrio','Noite'],   rarity:0.02 },
 ];
+const PLAYER_MOVES = ['Soco','Rasteira','Bola de Fogo','Cura'];
 
-const PLAYER_MOVES = ['Soco', 'Rasteira', 'Bola de Fogo', 'Cura'];
-
+// ===================== STATE =====================
 const state = {
   map: createMap(),
-  player: {
-    x: 3, y: 5,
-    hp: 50, maxHp: 50,
-    money: 100,
-    xp: 0, level: 1,
-    tool: 'hoe',
-    seeds: { carrot: 5, tomato: 3, corn: 2 },
-    bag: [],
-    captured: [],
-    steps: 0,
-  },
-  camera: { x: 0, y: 0 },
-  day: 1,
-  time: 8,
-  season: 'Primavera',
-  mode: 'explore', // explore | battle | menu
-  battle: null,
-  ui: { message: 'Bem-vindo ao FarmMon DS! Use WASD para mover.', msgTimer: 180 },
-  selectedSeed: 'carrot',
+  player: { x:3, y:5, hp:50, maxHp:50, money:100, xp:0, level:1, tool:'hoe',
+            seeds:{ carrot:5, tomato:3, corn:2 }, captured:[] },
+  camera: { x:0, y:0 },
+  day:1, season:'Primavera', mode:'explore',
+  battle:null, ui:{ message:'Bem-vindo ao FarmMon DS! Use WASD para mover.', msgTimer:200 },
+  selectedSeed:'carrot',
+  catFrame:0, catTimer:0,
 };
 
-// ======================== INPUT ========================
-const keys = {};
-const justPressed = {};
+// ===================== INPUT =====================
+const keys = {}, justPressed = {};
+document.addEventListener('keydown', e => { if (!keys[e.code]) justPressed[e.code]=true; keys[e.code]=true; e.preventDefault(); });
+document.addEventListener('keyup', e => { keys[e.code]=false; });
 
-document.addEventListener('keydown', e => {
-  if (!keys[e.code]) justPressed[e.code] = true;
-  keys[e.code] = true;
-  e.preventDefault();
-});
-document.addEventListener('keyup', e => { keys[e.code] = false; });
-
-// ======================== BATTLE SYSTEM ========================
-function startBattle(monster) {
-  const m = JSON.parse(JSON.stringify(monster));
-  m.hp = m.maxHp;
-  state.mode = 'battle';
-  state.battle = {
-    enemy: m,
-    playerHp: state.player.hp,
-    turn: 'player',
-    phase: 'choose', // choose | animate | result
-    selectedMove: 0,
-    log: [`Um ${m.emoji} ${m.name} selvagem apareceu!`],
-    animTimer: 0,
-    caught: false,
-    fled: false,
-    result: null,
-  };
-}
-
-function battleMove(moveIdx) {
-  const b = state.battle;
-  const p = state.player;
-  if (b.phase !== 'choose' || b.turn !== 'player') return;
-
-  b.phase = 'animate';
-  b.animTimer = 60;
-
-  if (moveIdx === 3) { // Cura
-    const heal = 10 + p.level * 2;
-    b.playerHp = Math.min(p.maxHp, b.playerHp + heal);
-    b.log = [`Você se curou em ${heal} HP!`];
-  } else if (moveIdx === 4) { // Capturar
-    const chance = b.enemy.hp / b.enemy.maxHp < 0.3 ? 0.6 : 0.2;
-    if (Math.random() < chance) {
-      b.caught = true;
-      b.log = [`${b.enemy.emoji} ${b.enemy.name} foi capturado!`];
-      p.captured.push({ ...b.enemy, nickname: b.enemy.name });
-      b.result = 'caught';
-    } else {
-      b.log = [`${b.enemy.name} escapou da Captura!`];
-    }
-  } else if (moveIdx === 5) { // Fugir
-    if (Math.random() < 0.7) {
-      b.fled = true;
-      b.log = ['Você fugiu!'];
-      b.result = 'fled';
-    } else {
-      b.log = ['Não conseguiu fugir!'];
-    }
-  } else {
-    const dmg = Math.max(1, (5 + p.level * 3) - b.enemy.def + Math.floor(Math.random()*5));
-    b.enemy.hp = Math.max(0, b.enemy.hp - dmg);
-    b.log = [`${PLAYER_MOVES[moveIdx]} causou ${dmg} de dano!`];
-    if (b.enemy.hp <= 0) {
-      b.result = 'win';
-      const xpGain = b.enemy.xp;
-      p.xp += xpGain;
-      b.log.push(`${b.enemy.name} foi derrotado! +${xpGain} XP`);
-      checkLevelUp();
-    }
-  }
-
-  setTimeout(() => {
-    if (b.result) {
-      setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 1500);
-      return;
-    }
-    // Enemy turn
-    b.turn = 'enemy';
-    const eDmg = Math.max(1, b.enemy.atk - 2 + Math.floor(Math.random()*4));
-    b.playerHp = Math.max(0, b.playerHp - eDmg);
-    b.log = [`${b.enemy.name} usou ${b.enemy.moves[Math.floor(Math.random()*b.enemy.moves.length)]}! -${eDmg} HP`];
-    p.hp = b.playerHp;
-    if (b.playerHp <= 0) {
-      b.result = 'lose';
-      b.log.push('Você foi derrotado! Voltando para casa...');
-      p.hp = Math.floor(p.maxHp / 2);
-      setTimeout(() => {
-        state.player.x = 3; state.player.y = 5;
-        state.mode = 'explore'; state.battle = null;
-      }, 2000);
-      return;
-    }
-    b.turn = 'player';
-    b.phase = 'choose';
-  }, 800);
-}
+// ===================== HELPERS =====================
+function setMessage(msg) { state.ui.message=msg; state.ui.msgTimer=200; }
 
 function checkLevelUp() {
-  const p = state.player;
-  const needed = p.level * 50;
-  if (p.xp >= needed) {
-    p.xp -= needed;
-    p.level++;
-    p.maxHp += 10;
-    p.hp = p.maxHp;
-    setMessage(`LEVEL UP! Agora você é nível ${p.level}! HP máximo: ${p.maxHp}`);
-  }
+  const p = state.player, needed = p.level*50;
+  if (p.xp >= needed) { p.xp-=needed; p.level++; p.maxHp+=10; p.hp=p.maxHp; setMessage(`LEVEL UP! Nível ${p.level}! HP: ${p.maxHp}`); }
 }
 
-// ======================== FARMING ========================
-function useTool(tx, ty) {
-  const p = state.player;
-  const tile = state.map[ty]?.[tx];
-  if (!tile) return;
+// ===================== BATTLE =====================
+function startBattle(monster) {
+  const m = JSON.parse(JSON.stringify(monster)); m.hp=m.maxHp;
+  state.mode='battle';
+  state.battle = { enemy:m, playerHp:state.player.hp, turn:'player', phase:'choose', log:[`${m.emoji} ${m.name} selvagem apareceu!`], result:null };
+}
 
-  if (p.tool === 'hoe') {
-    if (tile.type === T.GRASS || tile.type === T.DIRT || tile.type === T.FLOWER) {
-      tile.type = T.TILLED;
-      setMessage('Solo arado! Plante sementes agora.');
+function battleMove(idx) {
+  const b=state.battle, p=state.player;
+  if (b.phase!=='choose' || b.turn!=='player') return;
+  b.phase='animate';
+  if (idx===3) {
+    const h=10+p.level*2; b.playerHp=Math.min(p.maxHp,b.playerHp+h); b.log=[`Você se curou ${h} HP!`];
+  } else if (idx===4) {
+    const chance=b.enemy.hp/b.enemy.maxHp<0.3?0.65:0.2;
+    if (Math.random()<chance) { p.captured.push({...b.enemy}); b.log=[`${b.enemy.emoji} ${b.enemy.name} capturado!`]; b.result='caught'; }
+    else b.log=[`${b.enemy.name} escapou!`];
+  } else if (idx===5) {
+    if (Math.random()<0.7) { b.log=['Você fugiu!']; b.result='fled'; }
+    else b.log=['Não conseguiu fugir!'];
+  } else {
+    const dmg=Math.max(1,(5+p.level*3)-b.enemy.def+Math.floor(Math.random()*5));
+    b.enemy.hp=Math.max(0,b.enemy.hp-dmg);
+    b.log=[`${PLAYER_MOVES[idx]} causou ${dmg} de dano!`];
+    if (b.enemy.hp<=0) { b.result='win'; p.xp+=b.enemy.xp; b.log.push(`+${b.enemy.xp} XP!`); checkLevelUp(); }
+  }
+  setTimeout(()=>{
+    if (b.result) { setTimeout(()=>{ state.mode='explore'; state.battle=null; p.hp=b.playerHp; },1500); return; }
+    b.turn='enemy';
+    const ed=Math.max(1,b.enemy.atk-2+Math.floor(Math.random()*4));
+    b.playerHp=Math.max(0,b.playerHp-ed);
+    b.log=[`${b.enemy.name} usou ${b.enemy.moves[Math.floor(Math.random()*b.enemy.moves.length)]}! -${ed}HP`];
+    p.hp=b.playerHp;
+    if (b.playerHp<=0) {
+      b.result='lose'; b.log.push('Você foi derrotado!'); p.hp=Math.floor(p.maxHp/2);
+      setTimeout(()=>{ state.player.x=3; state.player.y=5; state.mode='explore'; state.battle=null; },2000); return;
     }
-  } else if (p.tool === 'seeds') {
-    if (tile.type === T.TILLED || tile.type === T.TILLED_WET) {
-      const seedCount = p.seeds[state.selectedSeed];
-      if (seedCount > 0) {
-        tile.crop = { type: state.selectedSeed, stage: 0, watered: tile.type === T.TILLED_WET, daysGrown: 0 };
-        tile.type = T.CROP_SPROUT;
-        p.seeds[state.selectedSeed]--;
+    b.turn='player'; b.phase='choose';
+  },800);
+}
+
+// ===================== FARMING =====================
+function useTool(tx, ty) {
+  const p=state.player, tile=state.map[ty]?.[tx];
+  if (!tile) return;
+  if (p.tool==='hoe') {
+    if (tile.type===T.GRASS||tile.type===T.DIRT||tile.type===T.FLOWER||tile.type===T.TALL_GRASS) { tile.type=T.TILLED; setMessage('Solo arado!'); }
+  } else if (p.tool==='seeds') {
+    if (tile.type===T.TILLED||tile.type===T.TILLED_WET) {
+      if (p.seeds[state.selectedSeed]>0) {
+        tile.crop={type:state.selectedSeed,stage:0,watered:tile.type===T.TILLED_WET,daysGrown:0};
+        tile.type=T.CROP_SPROUT; p.seeds[state.selectedSeed]--;
         setMessage(`Plantou ${CROPS[state.selectedSeed].name}!`);
-      } else {
-        setMessage(`Sem sementes de ${CROPS[state.selectedSeed].name}!`);
-      }
+      } else setMessage(`Sem sementes de ${CROPS[state.selectedSeed].name}!`);
     }
-  } else if (p.tool === 'watering') {
-    if (tile.type === T.TILLED || tile.type === T.CROP_SPROUT || tile.type === T.CROP_MID) {
-      if (tile.type === T.TILLED) tile.type = T.TILLED_WET;
-      if (tile.crop) tile.crop.watered = true;
+  } else if (p.tool==='watering') {
+    if ([T.TILLED,T.CROP_SPROUT,T.CROP_MID].includes(tile.type)) {
+      if (tile.type===T.TILLED) tile.type=T.TILLED_WET;
+      if (tile.crop) tile.crop.watered=true;
       setMessage('Solo regado!');
     }
-  } else if (p.tool === 'scythe') {
-    if (tile.type === T.CROP_READY) {
-      const crop = tile.crop;
-      const sell = { carrot: 25, tomato: 40, corn: 55 }[crop.type] || 20;
-      p.money += sell;
-      tile.type = T.TILLED;
-      tile.crop = null;
-      setMessage(`Colheu ${CROPS[crop.type].name}! +${sell}G`);
+  } else if (p.tool==='scythe') {
+    if (tile.type===T.CROP_READY) {
+      const sell={carrot:25,tomato:40,corn:55}[tile.crop.type]||20;
+      p.money+=sell; setMessage(`Colheu ${CROPS[tile.crop.type].name}! +${sell}G`);
+      tile.type=T.TILLED; tile.crop=null;
     }
   }
 }
 
 function advanceDay() {
-  state.day++;
-  state.time = 8;
-  setMessage(`Dia ${state.day} começa! As colheitas cresceram.`);
-  // Grow crops
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      const tile = state.map[y][x];
-      if (tile.crop) {
-        if (tile.crop.watered) {
-          tile.crop.daysGrown++;
-          const crop = CROPS[tile.crop.type];
-          const progress = tile.crop.daysGrown / crop.growTime;
-          if (progress < 0.4) { tile.type = T.CROP_SPROUT; tile.crop.stage = 0; }
-          else if (progress < 0.8) { tile.type = T.CROP_MID; tile.crop.stage = 1; }
-          else { tile.type = T.CROP_READY; tile.crop.stage = 2; }
-        }
-        tile.crop.watered = false;
-        if (tile.type === T.TILLED_WET) tile.type = T.TILLED;
-      }
+  state.day++; setMessage(`Dia ${state.day} começa!`);
+  for (let y=0;y<MAP_H;y++) for (let x=0;x<MAP_W;x++) {
+    const tile=state.map[y][x];
+    if (tile.crop&&tile.crop.watered) {
+      tile.crop.daysGrown++;
+      const prog=tile.crop.daysGrown/CROPS[tile.crop.type].growTime;
+      tile.type=prog<0.4?T.CROP_SPROUT:prog<0.8?T.CROP_MID:T.CROP_READY;
     }
+    if (tile.crop) tile.crop.watered=false;
+    if (tile.type===T.TILLED_WET) tile.type=T.TILLED;
   }
-  // Shop restocks seeds
-  state.player.seeds.carrot += 2;
-  state.player.seeds.tomato += 1;
+  state.player.seeds.carrot+=2; state.player.seeds.tomato+=1;
 }
 
-function setMessage(msg) {
-  state.ui.message = msg;
-  state.ui.msgTimer = 200;
-}
-
-// ======================== UPDATE ========================
-let lastTime = 0;
-let moveTimer = 0;
+// ===================== UPDATE =====================
+let moveTimer=0, lastTs=0;
 
 function update(ts) {
-  const dt = ts - lastTime;
-  lastTime = ts;
+  const dt=ts-lastTs; lastTs=ts;
+  // Cat animation
+  state.catTimer+=dt;
+  if (state.catTimer>200) { state.catTimer=0; state.catFrame=(state.catFrame+1)%6; }
 
-  if (state.mode === 'explore') {
-    updateExplore(dt);
-  } else if (state.mode === 'battle') {
-    updateBattle();
-  }
-
-  // Clear justPressed
+  if (state.mode==='explore') updateExplore(dt);
+  else if (state.mode==='battle') updateBattle();
   for (const k in justPressed) delete justPressed[k];
-
-  if (state.ui.msgTimer > 0) state.ui.msgTimer--;
+  if (state.ui.msgTimer>0) state.ui.msgTimer--;
 }
 
 function updateExplore(dt) {
-  const p = state.player;
-  moveTimer -= dt;
-
-  // Tool selection
-  if (justPressed['Digit1']) { p.tool = 'hoe'; setMessage('Enxada equipada.'); }
-  if (justPressed['Digit2']) { p.tool = 'seeds'; setMessage(`Sementes: ${CROPS[state.selectedSeed].name}`); }
-  if (justPressed['Digit3']) { p.tool = 'watering'; setMessage('Regador equipado.'); }
-  if (justPressed['Digit4']) { p.tool = 'scythe'; setMessage('Foice equipada.'); }
-
-  // Cycle seeds
-  if (justPressed['KeyQ'] && p.tool === 'seeds') {
-    const s = Object.keys(CROPS);
-    const i = s.indexOf(state.selectedSeed);
-    state.selectedSeed = s[(i + 1) % s.length];
-    setMessage(`Sementes: ${CROPS[state.selectedSeed].name}`);
+  const p=state.player;
+  moveTimer-=dt;
+  if (justPressed['Digit1']) { p.tool='hoe'; setMessage('Enxada equipada.'); }
+  if (justPressed['Digit2']) { p.tool='seeds'; setMessage(`Sementes: ${CROPS[state.selectedSeed].name}`); }
+  if (justPressed['Digit3']) { p.tool='watering'; setMessage('Regador equipado.'); }
+  if (justPressed['Digit4']) { p.tool='scythe'; setMessage('Foice equipada.'); }
+  if (justPressed['KeyQ']&&p.tool==='seeds') {
+    const s=Object.keys(CROPS), i=s.indexOf(state.selectedSeed);
+    state.selectedSeed=s[(i+1)%s.length]; setMessage(`Sementes: ${CROPS[state.selectedSeed].name}`);
   }
-
-  // Advance day
   if (justPressed['Space']) advanceDay();
 
-  // Movement
-  let dx = 0, dy = 0;
-  if ((keys['ArrowLeft']  || keys['KeyA']) && moveTimer < 0) dx = -1;
-  if ((keys['ArrowRight'] || keys['KeyD']) && moveTimer < 0) dx = 1;
-  if ((keys['ArrowUp']    || keys['KeyW']) && moveTimer < 0) dy = -1;
-  if ((keys['ArrowDown']  || keys['KeyS']) && moveTimer < 0) dy = 1;
-
-  if (dx !== 0 || dy !== 0) {
-    const nx = p.x + dx;
-    const ny = p.y + dy;
-    const tile = state.map[ny]?.[nx];
-    if (tile && tile.walkable && nx >= 0 && ny >= 0 && nx < MAP_W && ny < MAP_H) {
-      p.x = nx; p.y = ny;
-      p.steps++;
-      moveTimer = 120;
-      // Random encounter in tall grass
-      if (tile.type === T.TALL_GRASS && Math.random() < 0.15) {
-        const roll = Math.random();
-        let cum = 0;
-        for (const m of MONSTERS) {
-          cum += m.rarity;
-          if (roll < cum) { startBattle(m); break; }
-        }
+  let dx=0,dy=0;
+  if ((keys['ArrowLeft']||keys['KeyA'])&&moveTimer<0) dx=-1;
+  if ((keys['ArrowRight']||keys['KeyD'])&&moveTimer<0) dx=1;
+  if ((keys['ArrowUp']||keys['KeyW'])&&moveTimer<0) dy=-1;
+  if ((keys['ArrowDown']||keys['KeyS'])&&moveTimer<0) dy=1;
+  if (dx||dy) {
+    const nx=p.x+dx, ny=p.y+dy, tile=state.map[ny]?.[nx];
+    if (tile&&tile.walkable&&nx>=0&&ny>=0&&nx<MAP_W&&ny<MAP_H) {
+      p.x=nx; p.y=ny; moveTimer=120;
+      if (tile.type===T.TALL_GRASS&&Math.random()<0.18) {
+        let cum=0; const roll=Math.random();
+        for (const m of MONSTERS) { cum+=m.rarity; if (roll<cum) { startBattle(m); break; } }
       }
     }
   }
-
-  // Interact
-  if (justPressed['KeyE'] || justPressed['KeyZ']) {
-    // Use tool on adjacent tile or facing tile
-    useTool(p.x, p.y - 1); // interact ahead (up)
-    // Also allow on same tile for farming
-    const tile = state.map[p.y]?.[p.x];
-    if (tile) {
-      if (p.tool === 'hoe' && (tile.type === T.GRASS || tile.type === T.DIRT || tile.type === T.FLOWER)) useTool(p.x, p.y);
-      if (p.tool === 'seeds' && (tile.type === T.TILLED || tile.type === T.TILLED_WET)) useTool(p.x, p.y);
-      if (p.tool === 'watering') useTool(p.x, p.y);
-      if (p.tool === 'scythe' && tile.type === T.CROP_READY) useTool(p.x, p.y);
-    }
+  if (justPressed['KeyE']||justPressed['KeyZ']) {
+    const tile=state.map[p.y]?.[p.x];
+    if (tile) useTool(p.x,p.y);
+    useTool(p.x,p.y-1);
   }
-
-  // Camera follow
-  state.camera.x = Math.max(0, Math.min(MAP_W - VIEW_W, p.x - Math.floor(VIEW_W / 2)));
-  state.camera.y = Math.max(0, Math.min(MAP_H - VIEW_H, p.y - Math.floor(VIEW_H / 2)));
+  state.camera.x=Math.max(0,Math.min(MAP_W-VIEW_W,p.x-Math.floor(VIEW_W/2)));
+  state.camera.y=Math.max(0,Math.min(MAP_H-VIEW_H,p.y-Math.floor(VIEW_H/2)));
 }
 
 function updateBattle() {
-  const b = state.battle;
-  if (!b || b.phase !== 'choose') return;
+  const b=state.battle;
+  if (!b||b.phase!=='choose') return;
   if (justPressed['Digit1']) battleMove(0);
   if (justPressed['Digit2']) battleMove(1);
   if (justPressed['Digit3']) battleMove(2);
@@ -524,565 +301,275 @@ function updateBattle() {
   if (justPressed['KeyF']) battleMove(5);
 }
 
-// ======================== DRAW HELPERS ========================
-function px(n) { return Math.floor(n); }
+// ===================== DRAW TILE =====================
+function img(key,idx) { return IMGS[key]?.[idx]||null; }
 
-function drawPixelChar(ctx, emoji, x, y, size) {
-  ctx.font = `${size}px serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(emoji, x, y);
+// Dirt tile variant: map outside-tile coords to autotile index
+// 9-tile autotile: 0=TL,1=TC,2=TR,3=ML,4=CTR,5=MR,6=BL,7=BC,8=BR
+function autotileIdx(x,y,tileType) {
+  const h=tileHash(x,y);
+  return h; // random variation
 }
 
-function drawTile(ctx, tile, sx, sy) {
-  const s = TILE;
-  // Base color
-  ctx.fillStyle = TC[tile.type] || '#4a7c4e';
-  ctx.fillRect(sx, sy, s, s);
+function drawSpriteOrRect(ctx,image,x,y,w,h,fallbackColor) {
+  if (image&&image.complete&&image.naturalWidth>0) ctx.drawImage(image,x,y,w,h);
+  else { ctx.fillStyle=fallbackColor; ctx.fillRect(x,y,w,h); }
+}
 
-  // Details
-  if (tile.type === T.GRASS) {
-    ctx.fillStyle = '#3d6b41';
-    ctx.fillRect(sx+2, sy+s-4, 3, 4);
-    ctx.fillRect(sx+8, sy+s-6, 3, 6);
-    ctx.fillRect(sx+18, sy+s-3, 3, 3);
+function drawGrass(ctx,sx,sy) {
+  ctx.fillStyle='#4a7c4e'; ctx.fillRect(sx,sy,TILE,TILE);
+  ctx.fillStyle='#3d6b41';
+  ctx.fillRect(sx+2,sy+TILE-4,3,4); ctx.fillRect(sx+9,sy+TILE-6,3,6); ctx.fillRect(sx+18,sy+TILE-3,3,3);
+}
+
+function drawTile(ctx, tile, sx, sy, mx, my) {
+  const h=tileHash(mx,my);
+  const t=tile.type;
+
+  if (t===T.GRASS) { drawGrass(ctx,sx,sy); }
+  else if (t===T.TALL_GRASS) {
+    drawGrass(ctx,sx,sy);
+    ctx.fillStyle='rgba(30,80,30,0.5)'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='#2d5e35';
+    for(let i=0;i<4;i++) ctx.fillRect(sx+i*8+1,sy+2,4,TILE-4);
   }
-  if (tile.type === T.TALL_GRASS) {
-    ctx.fillStyle = '#2d5e35';
-    for (let i = 0; i < 5; i++) {
-      ctx.fillRect(sx + i*6+1, sy+2, 3, s-4);
-    }
-    ctx.fillStyle = '#4a7c4e';
-    for (let i = 0; i < 5; i++) {
-      ctx.fillRect(sx + i*6+2, sy+8, 2, s-10);
-    }
+  else if (t===T.DIRT)       drawSpriteOrRect(ctx,img('dvar',h),sx,sy,TILE,TILE,'#8B6343');
+  else if (t===T.TILLED)     drawSpriteOrRect(ctx,img('dsq',4),sx,sy,TILE,TILE,'#5a3a1a');
+  else if (t===T.TILLED_WET) { ctx.drawImage?ctx.drawImage(img('dsq',4)||new Image(),0,0):null; drawSpriteOrRect(ctx,img('dsq',4),sx,sy,TILE,TILE,'#3a2010'); ctx.fillStyle='rgba(0,50,150,0.25)'; ctx.fillRect(sx,sy,TILE,TILE); }
+  else if (t===T.PATH)       drawSpriteOrRect(ctx,img('droad',h),sx,sy,TILE,TILE,'#b8956a');
+  else if (t===T.WATER) {
+    ctx.fillStyle='#1a6fbf'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='#2a8fff';
+    for(let i=0;i<3;i++){ctx.fillRect(sx+i*10+2,sy+10,8,3);ctx.fillRect(sx+i*10+5,sy+20,8,3);}
   }
-  if (tile.type === T.TILLED || tile.type === T.TILLED_WET) {
-    const c = tile.type === T.TILLED_WET ? '#2a1a08' : '#5a3a1a';
-    ctx.fillStyle = c;
-    ctx.fillRect(sx, sy, s, s);
-    ctx.fillStyle = tile.type === T.TILLED_WET ? '#3d2510' : '#6b4820';
-    for (let i = 0; i < 4; i++) {
-      ctx.fillRect(sx, sy + i*8 + 2, s, 3);
-    }
+  else if (t===T.TREE) {
+    drawGrass(ctx,sx,sy);
+    // Use Outside sprite 3,4,5 = trees
+    const treeIdx=[3,4,5][h%3];
+    drawSpriteOrRect(ctx,img('outside',treeIdx),sx,sy-8,TILE,TILE+8,'#2d5a1b');
   }
-  if (tile.type === T.WATER) {
-    ctx.fillStyle = '#1a6fbf';
-    ctx.fillRect(sx, sy, s, s);
-    ctx.fillStyle = '#2a8fff';
-    for (let i = 0; i < 3; i++) {
-      ctx.fillRect(sx + i*10 + 2, sy + 10, 8, 3);
-      ctx.fillRect(sx + i*10 + 5, sy + 20, 8, 3);
-    }
+  else if (t===T.ROCK) {
+    drawGrass(ctx,sx,sy);
+    ctx.fillStyle='#999'; ctx.fillRect(sx+4,sy+8,24,18);
+    ctx.fillStyle='#777'; ctx.fillRect(sx+4,sy+8,24,6);
+    ctx.fillStyle='#bbb'; ctx.fillRect(sx+6,sy+10,10,4);
   }
-  if (tile.type === T.TREE) {
-    ctx.fillStyle = '#4a7c4e';
-    ctx.fillRect(sx, sy, s, s);
-    // trunk
-    ctx.fillStyle = '#5C3317';
-    ctx.fillRect(sx+12, sy+18, 8, 14);
-    // leaves
-    ctx.fillStyle = '#2d5a1b';
-    ctx.fillRect(sx+4, sy+2, 24, 20);
-    ctx.fillStyle = '#3a7022';
-    ctx.fillRect(sx+8, sy+4, 16, 16);
+  else if (t===T.FENCE) {
+    drawSpriteOrRect(ctx,img('droad',h%9),sx,sy,TILE,TILE,'#b8956a');
+    const fi=h%4;
+    drawSpriteOrRect(ctx,img('fence',fi),sx,sy,TILE,TILE,'rgba(0,0,0,0)');
   }
-  if (tile.type === T.ROCK) {
-    ctx.fillStyle = '#4a7c4e';
-    ctx.fillRect(sx, sy, s, s);
-    ctx.fillStyle = '#999';
-    ctx.fillRect(sx+4, sy+8, 24, 18);
-    ctx.fillStyle = '#777';
-    ctx.fillRect(sx+4, sy+8, 24, 6);
-    ctx.fillStyle = '#bbb';
-    ctx.fillRect(sx+6, sy+10, 10, 4);
+  else if (t===T.HOUSE) {
+    ctx.fillStyle='#e74c3c'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='#c0392b'; ctx.fillRect(sx,sy,TILE,10);
+    ctx.fillStyle='#f9c784'; ctx.fillRect(sx+6,sy+12,10,14);
+    ctx.fillStyle='#2980b9'; ctx.fillRect(sx+8,sy+14,6,8);
   }
-  if (tile.type === T.PATH) {
-    ctx.fillStyle = '#c9a86c';
-    for (let i = 0; i < 3; i++) {
-      ctx.fillStyle = i % 2 === 0 ? '#c9a86c' : '#b8956a';
-      ctx.fillRect(sx + i*11, sy, 11, s);
-    }
+  else if (t===T.FLOWER) {
+    drawGrass(ctx,sx,sy);
+    const fIdx=[6,7,8][h%3];
+    drawSpriteOrRect(ctx,img('outside',fIdx),sx,sy,TILE,TILE,'#22aa44');
   }
-  if (tile.type === T.FENCE) {
-    ctx.fillStyle = '#8B6343';
-    ctx.fillRect(sx, sy+12, s, 6);
-    ctx.fillRect(sx+4, sy+4, 6, 24);
-  }
-  if (tile.type === T.HOUSE) {
-    ctx.fillStyle = '#e74c3c';
-    ctx.fillRect(sx, sy, s, s);
-    ctx.fillStyle = '#c0392b';
-    ctx.fillRect(sx, sy, s, 10);
-    ctx.fillStyle = '#f9c784';
-    ctx.fillRect(sx+6, sy+12, 10, 14);
-    ctx.fillStyle = '#2980b9';
-    ctx.fillRect(sx+8, sy+14, 6, 8);
-  }
-  if (tile.type === T.FLOWER) {
-    ctx.fillStyle = '#4a7c4e';
-    ctx.fillRect(sx, sy, s, s);
-    const colors = ['#ff88cc', '#ffcc00', '#ff4444', '#aa88ff'];
-    for (let i = 0; i < 3; i++) {
-      ctx.fillStyle = colors[i % colors.length];
-      ctx.fillRect(sx + i*10 + 2, sy + 8, 8, 8);
-      ctx.fillStyle = '#ffff88';
-      ctx.fillRect(sx + i*10 + 5, sy + 11, 3, 3);
-    }
-  }
-  if (tile.type === T.CROP_SPROUT || tile.type === T.CROP_MID || tile.type === T.CROP_READY) {
-    ctx.fillStyle = tile.crop?.watered ? '#2a1a08' : '#5a3a1a';
-    ctx.fillRect(sx, sy, s, s);
-    ctx.fillStyle = '#6b4820';
-    for (let i = 0; i < 4; i++) ctx.fillRect(sx, sy + i*8 + 2, s, 3);
-    const crop = tile.crop ? CROPS[tile.crop.type] : CROPS.carrot;
-    if (tile.type === T.CROP_SPROUT) {
-      ctx.fillStyle = '#22aa44';
-      ctx.fillRect(sx+14, sy+20, 4, 10);
-      ctx.fillRect(sx+10, sy+16, 12, 5);
-    } else if (tile.type === T.CROP_MID) {
-      ctx.fillStyle = '#22aa44';
-      ctx.fillRect(sx+14, sy+10, 4, 20);
-      ctx.fillRect(sx+6, sy+12, 20, 8);
-      ctx.fillStyle = '#11882a';
-      ctx.fillRect(sx+9, sy+8, 14, 10);
-    } else {
-      ctx.fillStyle = '#22aa44';
-      ctx.fillRect(sx+14, sy+8, 4, 22);
-      ctx.fillRect(sx+4, sy+10, 24, 10);
-      ctx.fillStyle = crop.color;
-      ctx.fillRect(sx+10, sy+14, 12, 10);
-    }
+  else if (t===T.CROP_SPROUT||t===T.CROP_MID||t===T.CROP_READY) {
+    drawSpriteOrRect(ctx,img('dsq',4),sx,sy,TILE,TILE,'#5a3a1a');
+    if (tile.crop?.watered){ctx.fillStyle='rgba(0,80,200,0.2)';ctx.fillRect(sx,sy,TILE,TILE);}
+    const crop=tile.crop?CROPS[tile.crop.type]:CROPS.carrot;
+    if (t===T.CROP_SPROUT){ctx.fillStyle='#22aa44';ctx.fillRect(sx+13,sy+18,6,12);ctx.fillRect(sx+8,sy+14,16,6);}
+    else if (t===T.CROP_MID){ctx.fillStyle='#22aa44';ctx.fillRect(sx+13,sy+8,6,22);ctx.fillRect(sx+4,sy+10,24,10);}
+    else{ctx.fillStyle='#22aa44';ctx.fillRect(sx+13,sy+6,6,24);ctx.fillRect(sx+4,sy+8,24,12);ctx.fillStyle=crop.color;ctx.fillRect(sx+9,sy+12,14,12);}
   }
 }
 
-// ======================== DRAW TOP SCREEN ========================
-function drawTop() {
-  const ctx = tCtx;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, 512, 280);
-
-  if (state.mode === 'explore') {
-    drawWorld(ctx);
-    drawHUD(ctx);
-  } else if (state.mode === 'battle') {
-    drawBattleTop(ctx);
-  }
-}
-
+// ===================== DRAW WORLD =====================
 function drawWorld(ctx) {
-  const cam = state.camera;
-  for (let y = 0; y < VIEW_H + 1; y++) {
-    for (let x = 0; x < VIEW_W + 1; x++) {
-      const mx = x + cam.x;
-      const my = y + cam.y;
-      if (mx >= MAP_W || my >= MAP_H) continue;
-      const tile = state.map[my][mx];
-      const sx = x * TILE;
-      const sy = y * TILE;
-      drawTile(ctx, tile, sx, sy);
-    }
+  const cam=state.camera;
+  for (let y=0;y<VIEW_H+1;y++) for (let x=0;x<VIEW_W+1;x++) {
+    const mx=x+cam.x, my=y+cam.y;
+    if (mx>=MAP_W||my>=MAP_H) continue;
+    drawTile(ctx,state.map[my][mx],x*TILE,y*TILE,mx,my);
   }
-
-  // Player
-  const px2 = (state.player.x - cam.x) * TILE;
-  const py2 = (state.player.y - cam.y) * TILE;
-  // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.fillRect(px2+4, py2+26, 24, 6);
-  // Body
-  ctx.fillStyle = '#3498db';
-  ctx.fillRect(px2+8, py2+12, 16, 14);
-  // Head
-  ctx.fillStyle = '#f4d03f';
-  ctx.fillRect(px2+8, py2+4, 16, 12);
-  // Eyes
-  ctx.fillStyle = '#000';
-  ctx.fillRect(px2+11, py2+7, 3, 3);
-  ctx.fillRect(px2+18, py2+7, 3, 3);
-  // Hat
-  ctx.fillStyle = '#8B4513';
-  ctx.fillRect(px2+6, py2+2, 20, 4);
-  ctx.fillRect(px2+10, py2-4, 12, 6);
-  // Legs
-  ctx.fillStyle = '#2c3e50';
-  ctx.fillRect(px2+8, py2+26, 7, 6);
-  ctx.fillRect(px2+17, py2+26, 7, 6);
+  // Player (Chucho cat)
+  const px2=(state.player.x-cam.x)*TILE, py2=(state.player.y-cam.y)*TILE;
+  ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.fillRect(px2+6,py2+28,20,4);
+  const catImg=img('cat',state.catFrame);
+  if (catImg&&catImg.complete&&catImg.naturalWidth>0) ctx.drawImage(catImg,px2,py2,TILE,TILE);
+  else {
+    ctx.fillStyle='#3498db';ctx.fillRect(px2+8,py2+12,16,14);
+    ctx.fillStyle='#f4d03f';ctx.fillRect(px2+8,py2+4,16,12);
+  }
 }
 
+// ===================== HUD =====================
 function drawHUD(ctx) {
-  // Top bar
-  ctx.fillStyle = 'rgba(0,0,0,0.7)';
-  ctx.fillRect(0, 0, 512, 20);
-  ctx.fillStyle = '#ffd700';
-  ctx.font = 'bold 12px monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText(`Dia ${state.day} | ${state.season} | 💰${state.player.money}G`, 6, 14);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#ff6666';
-  ctx.fillText(`❤️ ${state.player.hp}/${state.player.maxHp}  ⭐Lv${state.player.level}`, 506, 14);
-
-  // Message box
-  if (state.ui.msgTimer > 0) {
-    const alpha = Math.min(1, state.ui.msgTimer / 30);
-    ctx.fillStyle = `rgba(0,0,0,${0.8 * alpha})`;
-    ctx.fillRect(4, 240, 504, 36);
-    ctx.strokeStyle = `rgba(255,215,0,${alpha})`;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(4, 240, 504, 36);
-    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-    ctx.font = '13px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(state.ui.message, 256, 262);
+  ctx.fillStyle='rgba(0,0,0,0.75)'; ctx.fillRect(0,0,512,20);
+  ctx.fillStyle='#ffd700'; ctx.font='bold 12px monospace'; ctx.textAlign='left';
+  ctx.fillText(`Dia ${state.day} | ${state.season} | 💰${state.player.money}G`,6,14);
+  ctx.textAlign='right'; ctx.fillStyle='#ff8888';
+  ctx.fillText(`❤️${state.player.hp}/${state.player.maxHp}  ⭐Lv${state.player.level}`,506,14);
+  if (state.ui.msgTimer>0) {
+    const a=Math.min(1,state.ui.msgTimer/30);
+    ctx.fillStyle=`rgba(0,0,0,${0.85*a})`; ctx.fillRect(4,236,504,34);
+    ctx.strokeStyle=`rgba(255,215,0,${a})`; ctx.lineWidth=2; ctx.strokeRect(4,236,504,34);
+    ctx.fillStyle=`rgba(255,255,255,${a})`; ctx.font='13px monospace'; ctx.textAlign='center';
+    ctx.fillText(state.ui.message,256,257);
   }
 }
 
+// ===================== BATTLE TOP =====================
 function drawBattleTop(ctx) {
-  const b = state.battle;
-  if (!b) return;
+  const b=state.battle; if (!b) return;
+  const grad=ctx.createLinearGradient(0,0,0,272);
+  grad.addColorStop(0,'#1a1a4e'); grad.addColorStop(1,'#2a4a2a');
+  ctx.fillStyle=grad; ctx.fillRect(0,0,512,272);
+  ctx.fillStyle='#2d4a2d'; ctx.fillRect(0,185,512,87);
+  ctx.fillStyle='#1d3a1d'; ctx.fillRect(0,185,512,5);
 
-  // Sky bg
-  const grad = ctx.createLinearGradient(0, 0, 0, 280);
-  grad.addColorStop(0, '#1a1a4e');
-  grad.addColorStop(1, '#3a5a3a');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 280);
+  // Player cat (larger, on left)
+  const catImg=img('cat',state.catFrame);
+  if (catImg&&catImg.complete) ctx.drawImage(catImg,30,110,64,64);
+  else { ctx.fillStyle='#3498db';ctx.fillRect(40,110,50,60); }
+  ctx.fillStyle='#2d4a6a'; ctx.fillRect(10,172,90,18);
 
-  // Ground lines
-  ctx.fillStyle = '#2d4a2d';
-  ctx.fillRect(0, 180, 512, 100);
-  ctx.fillStyle = '#1d3a1d';
-  ctx.fillRect(0, 180, 512, 6);
+  // Enemy (right side)
+  const en=b.enemy;
+  ctx.fillStyle='#4a2d6a'; ctx.fillRect(380,128,108,16);
+  ctx.fillStyle=en.color; ctx.fillRect(388,55,88,78);
+  ctx.fillStyle='#fff'; ctx.fillRect(398,68,16,16); ctx.fillRect(440,68,16,16);
+  ctx.fillStyle='#000'; ctx.fillRect(403,72,7,7); ctx.fillRect(445,72,7,7);
+  ctx.fillRect(412,93,22,5); ctx.fillStyle='#ff4444'; ctx.fillRect(414,94,18,3);
+  ctx.font='24px serif'; ctx.textAlign='center'; ctx.fillText(en.emoji,434,168);
 
-  // Player side
-  ctx.fillStyle = '#2d4a6a';
-  ctx.fillRect(20, 160, 80, 25);
-  // Player sprite
-  ctx.fillStyle = '#3498db';
-  ctx.fillRect(40, 110, 40, 50);
-  ctx.fillStyle = '#f4d03f';
-  ctx.fillRect(40, 90, 40, 24);
-  ctx.fillStyle = '#000';
-  ctx.fillRect(48, 98, 6, 6);
-  ctx.fillRect(60, 98, 6, 6);
-  ctx.fillStyle = '#8B4513';
-  ctx.fillRect(34, 88, 52, 6);
+  // Enemy HP box
+  ctx.fillStyle='rgba(0,0,0,0.85)'; ctx.fillRect(300,8,206,60);
+  ctx.strokeStyle='#ffd700'; ctx.lineWidth=2; ctx.strokeRect(300,8,206,60);
+  ctx.fillStyle='#fff'; ctx.font='bold 13px monospace'; ctx.textAlign='left';
+  ctx.fillText(`${en.emoji} ${en.name}`,308,25);
+  const hp1=en.hp/en.maxHp;
+  ctx.fillStyle='#333'; ctx.fillRect(308,32,186,12);
+  ctx.fillStyle=hp1>0.5?'#22cc44':hp1>0.25?'#ffaa00':'#ff2222';
+  ctx.fillRect(308,32,Math.floor(186*hp1),12);
+  ctx.fillStyle='#fff'; ctx.font='10px monospace'; ctx.fillText(`${en.hp}/${en.maxHp}`,310,42);
 
-  // Enemy
-  const enemy = b.enemy;
-  // Enemy platform
-  ctx.fillStyle = '#4a2d6a';
-  ctx.fillRect(380, 120, 100, 20);
-  // Enemy sprite (big)
-  ctx.fillStyle = enemy.color;
-  ctx.fillRect(390, 50, 80, 75);
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(400, 65, 15, 15);
-  ctx.fillRect(440, 65, 15, 15);
-  ctx.fillStyle = '#000';
-  ctx.fillRect(404, 68, 8, 8);
-  ctx.fillRect(444, 68, 8, 8);
-  // Mouth
-  ctx.fillStyle = '#000';
-  ctx.fillRect(410, 88, 20, 6);
-  ctx.fillStyle = '#ff4444';
-  ctx.fillRect(412, 90, 16, 4);
-  // Emoji label
-  ctx.font = '30px serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(enemy.emoji, 430, 170);
-
-  // Enemy HP bar
-  ctx.fillStyle = 'rgba(0,0,0,0.8)';
-  ctx.fillRect(300, 10, 200, 60);
-  ctx.strokeStyle = '#ffd700';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(300, 10, 200, 60);
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 14px monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText(enemy.emoji + ' ' + enemy.name, 308, 28);
-  ctx.fillStyle = '#aaa';
-  ctx.font = '10px monospace';
-  ctx.fillText(`Tipo: ${enemy.type}`, 308, 42);
-  // HP bar
-  const hpPct = enemy.hp / enemy.maxHp;
-  ctx.fillStyle = '#333';
-  ctx.fillRect(308, 50, 180, 12);
-  ctx.fillStyle = hpPct > 0.5 ? '#22cc44' : hpPct > 0.25 ? '#ffaa00' : '#ff2222';
-  ctx.fillRect(308, 50, Math.floor(180 * hpPct), 12);
-  ctx.fillStyle = '#fff';
-  ctx.font = '10px monospace';
-  ctx.fillText(`${enemy.hp}/${enemy.maxHp}`, 310, 60);
-
-  // Player HP bar
-  ctx.fillStyle = 'rgba(0,0,0,0.8)';
-  ctx.fillRect(12, 10, 200, 60);
-  ctx.strokeStyle = '#ffd700';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(12, 10, 200, 60);
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 14px monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText(`🧑 Você  Lv${state.player.level}`, 20, 28);
-  const phpPct = b.playerHp / state.player.maxHp;
-  ctx.fillStyle = '#333';
-  ctx.fillRect(20, 38, 180, 12);
-  ctx.fillStyle = phpPct > 0.5 ? '#22cc44' : phpPct > 0.25 ? '#ffaa00' : '#ff2222';
-  ctx.fillRect(20, 38, Math.floor(180 * phpPct), 12);
-  ctx.fillStyle = '#fff';
-  ctx.font = '10px monospace';
-  ctx.fillText(`${b.playerHp}/${state.player.maxHp}`, 22, 48);
+  // Player HP box
+  ctx.fillStyle='rgba(0,0,0,0.85)'; ctx.fillRect(6,8,196,60);
+  ctx.strokeStyle='#ffd700'; ctx.lineWidth=2; ctx.strokeRect(6,8,196,60);
+  ctx.fillStyle='#fff'; ctx.font='bold 13px monospace'; ctx.textAlign='left';
+  ctx.fillText(`🐱 Você  Lv${state.player.level}`,14,25);
+  const php=b.playerHp/state.player.maxHp;
+  ctx.fillStyle='#333'; ctx.fillRect(14,32,176,12);
+  ctx.fillStyle=php>0.5?'#22cc44':php>0.25?'#ffaa00':'#ff2222';
+  ctx.fillRect(14,32,Math.floor(176*php),12);
+  ctx.fillStyle='#fff'; ctx.font='10px monospace'; ctx.fillText(`${b.playerHp}/${state.player.maxHp}`,16,42);
 
   // Battle log
-  ctx.fillStyle = 'rgba(0,0,0,0.85)';
-  ctx.fillRect(0, 225, 512, 55);
-  ctx.strokeStyle = '#ffd700';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(0, 225, 512, 55);
-  ctx.fillStyle = '#fff';
-  ctx.font = '13px monospace';
-  ctx.textAlign = 'left';
-  for (let i = 0; i < Math.min(b.log.length, 3); i++) {
-    ctx.fillText(b.log[b.log.length - 1 - i] || '', 10, 242 + i*14);
-  }
+  ctx.fillStyle='rgba(0,0,0,0.88)'; ctx.fillRect(0,222,512,50);
+  ctx.strokeStyle='#ffd700'; ctx.lineWidth=2; ctx.strokeRect(0,222,512,50);
+  ctx.fillStyle='#fff'; ctx.font='13px monospace'; ctx.textAlign='left';
+  for(let i=0;i<Math.min(b.log.length,3);i++) ctx.fillText(b.log[b.log.length-1-i]||'',10,238+i*14);
 }
 
-// ======================== DRAW BOTTOM SCREEN ========================
-function drawBottom() {
-  const ctx = bCtx;
-  ctx.fillStyle = '#111';
-  ctx.fillRect(0, 0, 512, 200);
-
-  if (state.mode === 'explore') {
-    drawExploreBottom(ctx);
-  } else if (state.mode === 'battle') {
-    drawBattleBottom(ctx);
-  }
-}
-
+// ===================== DRAW BOTTOM =====================
 function drawExploreBottom(ctx) {
-  const p = state.player;
-
-  // Left panel: tools
-  ctx.fillStyle = '#1a2a1a';
-  ctx.fillRect(0, 0, 160, 200);
-  ctx.strokeStyle = '#4a7c4e';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(0, 0, 160, 200);
-
-  ctx.fillStyle = '#ffd700';
-  ctx.font = 'bold 12px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('— FERRAMENTAS —', 80, 16);
-
-  const tools = [
-    { id: 'hoe',      label: '1️⃣ Enxada',     desc: 'Arar o solo' },
-    { id: 'seeds',    label: '2️⃣ Sementes',   desc: CROPS[state.selectedSeed].emoji + ' ' + CROPS[state.selectedSeed].name },
-    { id: 'watering', label: '3️⃣ Regador',    desc: 'Regar plantas' },
-    { id: 'scythe',   label: '4️⃣ Foice',      desc: 'Colher prontos' },
-  ];
-
-  tools.forEach((t, i) => {
-    const active = p.tool === t.id;
-    if (active) {
-      ctx.fillStyle = '#2a4a2a';
-      ctx.fillRect(4, 24 + i*40, 152, 36);
-      ctx.strokeStyle = '#ffd700';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(4, 24 + i*40, 152, 36);
-    }
-    ctx.fillStyle = active ? '#ffd700' : '#aaa';
-    ctx.font = 'bold 11px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(t.label, 12, 38 + i*40);
-    ctx.fillStyle = '#888';
-    ctx.font = '10px monospace';
-    ctx.fillText(t.desc, 12, 52 + i*40);
+  const p=state.player;
+  // Left: tools
+  ctx.fillStyle='#1a2a1a'; ctx.fillRect(0,0,158,200);
+  ctx.strokeStyle='#4a7c4e'; ctx.lineWidth=2; ctx.strokeRect(0,0,158,200);
+  ctx.fillStyle='#ffd700'; ctx.font='bold 11px monospace'; ctx.textAlign='center';
+  ctx.fillText('— FERRAMENTAS —',79,14);
+  const tools=[{id:'hoe',label:'1 Enxada',desc:'Arar o solo'},
+               {id:'seeds',label:'2 Sementes',desc:CROPS[state.selectedSeed].emoji+' '+CROPS[state.selectedSeed].name},
+               {id:'watering',label:'3 Regador',desc:'Regar plantas'},
+               {id:'scythe',label:'4 Foice',desc:'Colher prontos'}];
+  tools.forEach((t,i)=>{
+    const active=p.tool===t.id;
+    if(active){ctx.fillStyle='#2a4a2a';ctx.fillRect(4,24+i*42,150,38);ctx.strokeStyle='#ffd700';ctx.lineWidth=2;ctx.strokeRect(4,24+i*42,150,38);}
+    ctx.fillStyle=active?'#ffd700':'#aaa'; ctx.font='bold 11px monospace'; ctx.textAlign='left';
+    ctx.fillText(t.label,10,39+i*42);
+    ctx.fillStyle='#888'; ctx.font='10px monospace'; ctx.fillText(t.desc,10,53+i*42);
   });
 
-  // Divider
-  ctx.strokeStyle = '#4a7c4e';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(160, 0); ctx.lineTo(160, 200);
-  ctx.stroke();
+  // Center: inventory
+  ctx.fillStyle='#1a1a2a'; ctx.fillRect(160,0,178,200);
+  ctx.strokeStyle='#4a4a8e'; ctx.lineWidth=2; ctx.strokeRect(160,0,178,200);
+  ctx.fillStyle='#ffd700'; ctx.font='bold 11px monospace'; ctx.textAlign='center';
+  ctx.fillText('— MOCHILA —',249,14);
+  ctx.font='11px monospace'; ctx.textAlign='left';
+  ctx.fillStyle='#fff'; ctx.fillText(`💰 ${p.money}G`,168,32);
+  ctx.fillText(`⭐ XP ${p.xp}/${p.level*50}`,168,47);
+  ctx.fillText(`🐾 Criaturas: ${p.captured.length}`,168,62);
+  ctx.fillStyle='#88ff88'; ctx.fillText('Sementes:',168,80);
+  ctx.fillStyle='#ccc';
+  ctx.fillText(`  🥕 Cenoura: ${p.seeds.carrot}`,168,95);
+  ctx.fillText(`  🍅 Tomate: ${p.seeds.tomato}`,168,110);
+  ctx.fillText(`  🌽 Milho: ${p.seeds.corn}`,168,125);
+  ctx.fillStyle='#88aaff'; ctx.fillText('Capturados:',168,143);
+  if(p.captured.length===0){ctx.fillStyle='#555';ctx.fillText('  Nenhum ainda...',168,158);}
+  else p.captured.slice(0,2).forEach((c,i)=>{ctx.fillStyle='#ccc';ctx.fillText(`  ${c.emoji} ${c.name}`,168,158+i*15);});
 
-  // Center panel: inventory
-  ctx.fillStyle = '#1a1a2a';
-  ctx.fillRect(162, 0, 180, 200);
-  ctx.strokeStyle = '#4a4a8e';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(162, 0, 180, 200);
-
-  ctx.fillStyle = '#ffd700';
-  ctx.font = 'bold 12px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('— MOCHILA —', 252, 16);
-
-  ctx.font = '11px monospace';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#fff';
-  ctx.fillText(`💰 Dinheiro: ${p.money}G`, 170, 35);
-  ctx.fillText(`⭐ XP: ${p.xp} / ${p.level * 50}`, 170, 50);
-  ctx.fillText(`🐾 Capturados: ${p.captured.length}`, 170, 65);
-
-  ctx.fillStyle = '#88ff88';
-  ctx.fillText('Sementes:', 170, 85);
-  ctx.fillStyle = '#ccc';
-  ctx.fillText(`  🥕 Cenoura: ${p.seeds.carrot}`, 170, 100);
-  ctx.fillText(`  🍅 Tomate: ${p.seeds.tomato}`, 170, 115);
-  ctx.fillText(`  🌽 Milho: ${p.seeds.corn}`, 170, 130);
-
-  ctx.fillStyle = '#88aaff';
-  ctx.fillText('Criaturas:', 170, 150);
-  if (p.captured.length === 0) {
-    ctx.fillStyle = '#666';
-    ctx.fillText('  Nenhuma ainda...', 170, 165);
-  } else {
-    p.captured.slice(0, 2).forEach((c, i) => {
-      ctx.fillStyle = '#ccc';
-      ctx.fillText(`  ${c.emoji} ${c.name}`, 170, 165 + i*15);
-    });
+  // Right: minimap
+  ctx.fillStyle='#1a1a1a'; ctx.fillRect(340,0,172,200);
+  ctx.strokeStyle='#666'; ctx.lineWidth=2; ctx.strokeRect(340,0,172,200);
+  ctx.fillStyle='#ffd700'; ctx.font='bold 10px monospace'; ctx.textAlign='center';
+  ctx.fillText('— MINIMAPA —',426,13);
+  const mx=350,my=18,mw=152,mh=170;
+  const tw=mw/MAP_W,th=mh/MAP_H;
+  const mc={[T.GRASS]:'#4a7c4e',[T.TALL_GRASS]:'#3a6e40',[T.DIRT]:'#8B6343',
+            [T.TILLED]:'#5a3a1a',[T.TILLED_WET]:'#3a2010',[T.WATER]:'#1a6fbf',
+            [T.TREE]:'#2d5a1b',[T.ROCK]:'#888',[T.PATH]:'#b8956a',[T.FENCE]:'#b8956a',
+            [T.HOUSE]:'#c0392b',[T.FLOWER]:'#ff88cc',[T.CROP_SPROUT]:'#22aa44',
+            [T.CROP_MID]:'#33bb55',[T.CROP_READY]:'#ffd700'};
+  for(let y=0;y<MAP_H;y++) for(let x=0;x<MAP_W;x++){
+    ctx.fillStyle=mc[state.map[y][x].type]||'#333';
+    ctx.fillRect(mx+x*tw,my+y*th,Math.ceil(tw),Math.ceil(th));
   }
-
-  // Right panel: map minimap
-  ctx.fillStyle = '#1a1a1a';
-  ctx.fillRect(344, 0, 168, 200);
-  ctx.strokeStyle = '#666';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(344, 0, 168, 200);
-
-  ctx.fillStyle = '#ffd700';
-  ctx.font = 'bold 11px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('— MINIMAPA —', 428, 14);
-
-  const mmW = 148, mmH = 170;
-  const mmX = 354, mmY = 20;
-  const tw2 = mmW / MAP_W;
-  const th2 = mmH / MAP_H;
-
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      const t2 = state.map[y][x].type;
-      const colors = {
-        [T.GRASS]: '#4a7c4e', [T.TALL_GRASS]: '#3a6e40',
-        [T.DIRT]: '#8B6343', [T.TILLED]: '#5a3a1a', [T.TILLED_WET]: '#3a2010',
-        [T.WATER]: '#1a6fbf', [T.TREE]: '#2d5a1b', [T.ROCK]: '#888',
-        [T.PATH]: '#b8956a', [T.FENCE]: '#8B6343', [T.HOUSE]: '#c0392b',
-        [T.FLOWER]: '#ff88cc',
-        [T.CROP_SPROUT]: '#22aa44', [T.CROP_MID]: '#33bb55', [T.CROP_READY]: '#ffd700',
-      };
-      ctx.fillStyle = colors[t2] || '#333';
-      ctx.fillRect(mmX + x * tw2, mmY + y * th2, Math.ceil(tw2), Math.ceil(th2));
-    }
-  }
-  // Player dot
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(mmX + state.player.x * tw2 - 2, mmY + state.player.y * th2 - 2, 5, 5);
-  // Camera rect
-  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(mmX + state.camera.x * tw2, mmY + state.camera.y * th2, VIEW_W * tw2, VIEW_H * th2);
-
-  // Controls hint
-  ctx.fillStyle = '#555';
-  ctx.font = '9px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('Q: trocar semente  |  Space: dormir', 428, 195);
+  ctx.fillStyle='#fff'; ctx.fillRect(mx+p.x*tw-2,my+p.y*th-2,5,5);
+  ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.lineWidth=1;
+  ctx.strokeRect(mx+state.camera.x*tw,my+state.camera.y*th,VIEW_W*tw,VIEW_H*th);
+  ctx.fillStyle='#555'; ctx.font='9px monospace'; ctx.textAlign='center';
+  ctx.fillText('Q:trocar semente | Space:dormir',426,195);
 }
 
 function drawBattleBottom(ctx) {
-  const b = state.battle;
-  if (!b) return;
-
-  ctx.fillStyle = '#0a0a1a';
-  ctx.fillRect(0, 0, 512, 200);
-  ctx.strokeStyle = '#ffd700';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(2, 2, 508, 196);
-
-  if (b.phase !== 'choose') {
-    ctx.fillStyle = '#fff';
-    ctx.font = '16px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('Aguardando...', 256, 100);
-    return;
-  }
-
-  ctx.fillStyle = '#ffd700';
-  ctx.font = 'bold 13px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('— ESCOLHA UMA AÇÃO —', 256, 18);
-
-  // Move buttons grid
-  const moves = [
-    { key: '1', label: PLAYER_MOVES[0], color: '#cc4444', desc: 'Ataque físico básico' },
-    { key: '2', label: PLAYER_MOVES[1], color: '#cc8844', desc: 'Derruba o inimigo' },
-    { key: '3', label: PLAYER_MOVES[2], color: '#cc4422', desc: 'Ataque especial de fogo' },
-    { key: '4', label: PLAYER_MOVES[3], color: '#44cc44', desc: 'Recupera 10+ HP' },
-  ];
-
-  moves.forEach((m, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const bx = 10 + col * 250;
-    const by = 30 + row * 60;
-    ctx.fillStyle = '#1a1a2a';
-    ctx.fillRect(bx, by, 240, 50);
-    ctx.strokeStyle = m.color;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(bx, by, 240, 50);
-    ctx.fillStyle = m.color;
-    ctx.font = 'bold 14px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(`[${m.key}] ${m.label}`, bx+8, by+20);
-    ctx.fillStyle = '#888';
-    ctx.font = '11px monospace';
-    ctx.fillText(m.desc, bx+8, by+38);
+  const b=state.battle; if(!b) return;
+  ctx.fillStyle='#0a0a1a'; ctx.fillRect(0,0,512,200);
+  ctx.strokeStyle='#ffd700'; ctx.lineWidth=2; ctx.strokeRect(2,2,508,196);
+  if(b.phase!=='choose'){ctx.fillStyle='#aaa';ctx.font='15px monospace';ctx.textAlign='center';ctx.fillText('Aguardando...',256,100);return;}
+  ctx.fillStyle='#ffd700'; ctx.font='bold 12px monospace'; ctx.textAlign='center'; ctx.fillText('— ESCOLHA UMA AÇÃO —',256,17);
+  const mv=[{key:'1',label:PLAYER_MOVES[0],col:'#cc4444',desc:'Ataque físico'},
+            {key:'2',label:PLAYER_MOVES[1],col:'#cc8844',desc:'Derruba inimigo'},
+            {key:'3',label:PLAYER_MOVES[2],col:'#cc4422',desc:'Ataque de fogo'},
+            {key:'4',label:PLAYER_MOVES[3],col:'#44cc44',desc:'Recupera HP'}];
+  mv.forEach((m,i)=>{
+    const col=i%2,row=Math.floor(i/2),bx=8+col*252,by=25+row*60;
+    ctx.fillStyle='#1a1a2a';ctx.fillRect(bx,by,244,52);
+    ctx.strokeStyle=m.col;ctx.lineWidth=2;ctx.strokeRect(bx,by,244,52);
+    ctx.fillStyle=m.col;ctx.font='bold 13px monospace';ctx.textAlign='left';ctx.fillText(`[${m.key}] ${m.label}`,bx+8,by+20);
+    ctx.fillStyle='#888';ctx.font='10px monospace';ctx.fillText(m.desc,bx+8,by+38);
   });
-
-  // Special actions
-  const hp = b.playerHp / state.player.maxHp;
-  const ehp = b.enemy.hp / b.enemy.maxHp;
-  ctx.fillStyle = '#1a1a2a';
-  ctx.fillRect(10, 155, 240, 38);
-  ctx.strokeStyle = '#4488ff';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(10, 155, 240, 38);
-  ctx.fillStyle = '#4488ff';
-  ctx.font = 'bold 13px monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText(`[C] Capturar ${b.enemy.emoji}`, 18, 172);
-  ctx.fillStyle = '#888';
-  ctx.font = '10px monospace';
-  ctx.fillText(ehp < 0.3 ? 'Chance boa!' : 'Enfraqueça primeiro', 18, 186);
-
-  ctx.fillStyle = '#1a1a2a';
-  ctx.fillRect(262, 155, 240, 38);
-  ctx.strokeStyle = '#888844';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(262, 155, 240, 38);
-  ctx.fillStyle = '#aaaa44';
-  ctx.font = 'bold 13px monospace';
-  ctx.fillText('[F] Fugir da batalha', 270, 172);
-  ctx.fillStyle = '#888';
-  ctx.font = '10px monospace';
-  ctx.fillText('70% de chance de fugir', 270, 186);
+  const ehp=b.enemy.hp/b.enemy.maxHp;
+  ctx.fillStyle='#1a1a2a';ctx.fillRect(8,152,244,40);ctx.strokeStyle='#4488ff';ctx.lineWidth=2;ctx.strokeRect(8,152,244,40);
+  ctx.fillStyle='#4488ff';ctx.font='bold 12px monospace';ctx.textAlign='left';ctx.fillText(`[C] Capturar ${b.enemy.emoji}`,16,168);
+  ctx.fillStyle='#888';ctx.font='10px monospace';ctx.fillText(ehp<0.3?'Chance boa!':'Enfraqueça primeiro',16,182);
+  ctx.fillStyle='#1a1a2a';ctx.fillRect(260,152,244,40);ctx.strokeStyle='#888844';ctx.lineWidth=2;ctx.strokeRect(260,152,244,40);
+  ctx.fillStyle='#aaaa44';ctx.font='bold 12px monospace';ctx.fillText('[F] Fugir',268,168);
+  ctx.fillStyle='#888';ctx.font='10px monospace';ctx.fillText('70% de chance',268,182);
 }
 
-// ======================== MAIN LOOP ========================
-function gameLoop(ts) {
+// ===================== MAIN LOOP =====================
+function loop(ts) {
   update(ts);
-  drawTop();
-  drawBottom();
-  requestAnimationFrame(gameLoop);
+  // Top
+  tCtx.fillStyle='#000'; tCtx.fillRect(0,0,512,272);
+  if (state.mode==='explore') { drawWorld(tCtx); drawHUD(tCtx); }
+  else drawBattleTop(tCtx);
+  // Bottom
+  bCtx.fillStyle='#111'; bCtx.fillRect(0,0,512,200);
+  if (state.mode==='explore') drawExploreBottom(bCtx);
+  else drawBattleBottom(bCtx);
+  requestAnimationFrame(loop);
 }
-
-// Initial message
-setMessage('Bem-vindo ao FarmMon DS! Plante, cuide e capture criaturas!');
-requestAnimationFrame(gameLoop);
+setMessage('Bem-vindo ao FarmMon DS! 🐱 Use WASD para mover. Ande na grama escura para batalhar!');
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
